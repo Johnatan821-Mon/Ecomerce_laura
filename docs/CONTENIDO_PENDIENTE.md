@@ -18,7 +18,7 @@ tanto se muestra un marcador claro, nunca un dato inventado.
 | Textos legales: términos, datos (Ley 1581), envíos, cambios y retracto | Panel › Contenido | Marcadores |
 | Banner del inicio, promoción vigente y preguntas frecuentes | Panel › Contenido | Textos de ejemplo |
 | Logo, paleta final y fotografía | `src/components/brand.tsx`, `tailwind.config.js` | Cápsula provisional |
-| Dominio y hosting | `DESPLIEGUE.md` | Por definir |
+| Dominio y hosting | `docs/DESPLIEGUE.md` | Por definir |
 
 ## Revisión regulatoria antes de publicar (plan §7)
 
