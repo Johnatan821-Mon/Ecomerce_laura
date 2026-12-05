@@ -4,6 +4,7 @@ import { authApi } from '@/api/auth'
 import { toast } from '@/components/ui/feedback'
 import { syncCartOnLogin } from '@/features/cart/sync'
 import { useAuth } from '@/store/auth'
+import { useCart } from '@/store/cart'
 import type { AuthSession } from '@/types'
 
 export const homeFor = (s: AuthSession) => (s.user.role === 'CLIENTE' ? '/mi-cuenta' : '/admin')
@@ -21,6 +22,8 @@ export function useAuthActions() {
   const logout = async () => {
     await authApi.logout().catch(() => undefined)
     useAuth.getState().clear()
+    // En equipos compartidos, el carrito de la cuenta no queda a la vista.
+    useCart.getState().clear()
     qc.removeQueries({ queryKey: ['me'] })
     qc.removeQueries({ queryKey: ['admin'] })
     toast.info('Cerraste sesión')

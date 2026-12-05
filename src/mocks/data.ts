@@ -456,7 +456,7 @@ export function seedOrders(products: Product[]): Order[] {
     const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0)
     const shipping = subtotal >= seedSettings.freeShippingFrom ? 0 : 12000
     const [department, city] = cities[n % cities.length]
-    const isClient = n % 4 === 3
+    const isClient = n % 4 === 1
     orders.push({
       code: `HD-${String(n).padStart(5, '0')}`,
       status,

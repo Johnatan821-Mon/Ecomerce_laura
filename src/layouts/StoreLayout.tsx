@@ -73,7 +73,7 @@ export function StoreLayout() {
             >
               Seguir pedido
             </Link>
-            <Link to="/mi-cuenta/favoritos" className={cn(iconBtn, 'hidden sm:flex')} aria-label="Favoritos">
+            <Link to="/favoritos" className={cn(iconBtn, 'hidden sm:flex')} aria-label="Favoritos">
               <Heart className="h-5 w-5" aria-hidden />
             </Link>
             <Link
@@ -117,7 +117,7 @@ export function StoreLayout() {
             ...(categories.data ?? []).slice(3).map((c) => ({ to: `/tienda/${c.slug}`, label: c.name })),
             { to: '/seguir-pedido', label: 'Seguir pedido' },
             { to: accountHref, label: user ? 'Mi cuenta' : 'Ingresar' },
-            { to: '/mi-cuenta/favoritos', label: 'Favoritos' },
+            { to: '/favoritos', label: 'Favoritos' },
           ].map((n) => (
             <Link
               key={n.to + n.label}

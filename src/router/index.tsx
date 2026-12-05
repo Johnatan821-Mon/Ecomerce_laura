@@ -1,6 +1,13 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { PageLoader } from '@/components/ui/feedback'
+import {
+  AddressesPage,
+  FavoritesPage,
+  OrderDetailPage,
+  OrdersPage,
+  ProfilePage,
+} from '@/features/account/AccountPages'
 import { LoginPage, RecoverPage, RegisterPage } from '@/features/auth/AuthPages'
 import { NotFound, Pending } from '@/features/content/Pending'
 import { AccountLayout } from '@/layouts/AccountLayout'
@@ -42,6 +49,7 @@ export function AppRouter() {
           <Route path="pedido" element={<CheckoutPage />} />
           <Route path="pedido/:codigo" element={<OrderStatusPage />} />
           <Route path="seguir-pedido" element={<TrackPage />} />
+          <Route path="favoritos" element={<FavoritesPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="registro" element={<RegisterPage />} />
           <Route path="recuperar" element={<RecoverPage />} />
@@ -54,10 +62,11 @@ export function AppRouter() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Pending title="Mis pedidos" phase={4} />} />
-            <Route path="direcciones" element={<Pending title="Direcciones" phase={4} />} />
-            <Route path="favoritos" element={<Pending title="Favoritos" phase={4} />} />
-            <Route path="perfil" element={<Pending title="Datos personales" phase={4} />} />
+            <Route index element={<OrdersPage />} />
+            <Route path="pedidos/:codigo" element={<OrderDetailPage />} />
+            <Route path="direcciones" element={<AddressesPage />} />
+            <Route path="favoritos" element={<FavoritesPage />} />
+            <Route path="perfil" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>

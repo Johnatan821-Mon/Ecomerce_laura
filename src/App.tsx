@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HelmetProvider } from 'react-helmet-async'
 import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from '@/components/ui/feedback'
+import { useCartSync } from '@/features/cart/useCartSync'
 import { useBootstrapSession } from '@/hooks/useBootstrapSession'
 import { AppRouter } from '@/router'
 
@@ -11,6 +12,7 @@ const queryClient = new QueryClient({
 
 function Bootstrap({ children }: { children: React.ReactNode }) {
   useBootstrapSession()
+  useCartSync()
   return children
 }
 
