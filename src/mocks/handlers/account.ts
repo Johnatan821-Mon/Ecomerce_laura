@@ -8,7 +8,9 @@ import { fail, sessionOf, url, userFrom } from '../http'
 
 /** Envuelve un handler que exige sesión. */
 const authed =
-  <A extends { request: Request; params: PathParams }>(fn: (args: A, user: MockUser) => Response | Promise<Response>) =>
+  <A extends { request: Request; params: PathParams }>(
+    fn: (args: A, user: MockUser) => Response | Promise<Response>,
+  ) =>
   (args: A) => {
     const user = userFrom(args.request)
     return user ? fn(args, user) : fail(401, 'Tu sesión terminó. Ingresa de nuevo.')

@@ -5,7 +5,7 @@ export function toCsv(rows: Record<string, string | number>[]): string {
   const esc = (v: string | number) => {
     let s = String(v ?? '')
     // Inyección de fórmulas: Excel ejecuta celdas de texto que empiezan por = + - @ (o tab/CR). Los nombres de
-    // huéspedes los escribe cualquiera, así que se anteponen comillas simples para que se lean como texto.
+    // clientes los escribe cualquiera, así que se anteponen comillas simples para que se lean como texto.
     if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }

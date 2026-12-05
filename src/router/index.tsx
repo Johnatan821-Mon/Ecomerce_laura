@@ -9,11 +9,11 @@ import {
   ProfilePage,
 } from '@/features/account/AccountPages'
 import { LoginPage, RecoverPage, RegisterPage } from '@/features/auth/AuthPages'
-import { NotFound, Pending } from '@/features/content/Pending'
+import { NotFound } from '@/features/content/Pending'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { StoreLayout } from '@/layouts/StoreLayout'
-import { AdminRoute, ProtectedRoute } from './guards'
+import { AdminOnly, AdminRoute, ProtectedRoute } from './guards'
 
 const HomePage = lazy(() => import('@/features/home/HomePage'))
 const CatalogPage = lazy(() => import('@/features/catalog/CatalogPage'))
@@ -26,6 +26,28 @@ const TrackPage = lazy(() =>
 )
 const LegalPage = lazy(() => import('@/features/content/LegalPage'))
 const DesignSystemPage = lazy(() => import('@/features/design-system/DesignSystemPage'))
+
+const DashboardPage = lazy(() => import('@/features/admin/DashboardPage'))
+const ordersAdmin = () => import('@/features/admin/OrdersAdmin')
+const AdminOrders = lazy(() => ordersAdmin().then((m) => ({ default: m.OrdersPage })))
+const AdminOrder = lazy(() => ordersAdmin().then((m) => ({ default: m.OrderAdminPage })))
+const ManualOrder = lazy(() => ordersAdmin().then((m) => ({ default: m.ManualOrderPage })))
+const productsAdmin = () => import('@/features/admin/ProductsAdmin')
+const AdminProducts = lazy(() => productsAdmin().then((m) => ({ default: m.ProductsPage })))
+const AdminProduct = lazy(() => productsAdmin().then((m) => ({ default: m.ProductEditPage })))
+const stockAdmin = () => import('@/features/admin/StockAdmin')
+const Inventory = lazy(() => stockAdmin().then((m) => ({ default: m.InventoryPage })))
+const Categories = lazy(() => stockAdmin().then((m) => ({ default: m.CategoriesPage })))
+const Customers = lazy(() => stockAdmin().then((m) => ({ default: m.CustomersPage })))
+const storeAdmin = () => import('@/features/admin/StoreAdmin')
+const Content = lazy(() => storeAdmin().then((m) => ({ default: m.ContentPage })))
+const Shipping = lazy(() => storeAdmin().then((m) => ({ default: m.ShippingPage })))
+const Coupons = lazy(() => storeAdmin().then((m) => ({ default: m.CouponsPage })))
+const SettingsAdmin = lazy(() => storeAdmin().then((m) => ({ default: m.SettingsPage })))
+const Reports = lazy(() => storeAdmin().then((m) => ({ default: m.ReportsPage })))
+const Users = lazy(() => storeAdmin().then((m) => ({ default: m.UsersPage })))
+
+const only = (el: React.ReactNode) => <AdminOnly>{el}</AdminOnly>
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -78,8 +100,22 @@ export function AppRouter() {
             </AdminRoute>
           }
         >
-          <Route index element={<Pending title="Resumen" phase={5} />} />
-          <Route path="*" element={<Pending title="Panel administrativo" phase={5} />} />
+          <Route index element={<DashboardPage />} />
+          <Route path="pedidos" element={<AdminOrders />} />
+          <Route path="pedidos/nuevo" element={<ManualOrder />} />
+          <Route path="pedidos/:codigo" element={<AdminOrder />} />
+          <Route path="productos" element={<AdminProducts />} />
+          <Route path="productos/:id" element={<AdminProduct />} />
+          <Route path="inventario" element={<Inventory />} />
+          <Route path="clientes" element={<Customers />} />
+          <Route path="categorias" element={only(<Categories />)} />
+          <Route path="contenido" element={only(<Content />)} />
+          <Route path="envios" element={only(<Shipping />)} />
+          <Route path="cupones" element={only(<Coupons />)} />
+          <Route path="reportes" element={only(<Reports />)} />
+          <Route path="usuarios" element={only(<Users />)} />
+          <Route path="configuracion" element={only(<SettingsAdmin />)} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </Suspense>

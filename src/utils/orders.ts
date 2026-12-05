@@ -26,6 +26,10 @@ export const canMoveTo = (from: OrderStatus, to: OrderStatus) => NEXT_STATUS[fro
 /** Los estados que liberan el stock reservado. */
 export const releasesStock = (s: OrderStatus) => s === 'CANCELADO' || s === 'VENCIDO'
 
+/** Cuenta como venta: confirmado en adelante, sin cancelados ni vencidos. */
+export const countsAsSale = (o: Pick<Order, 'status'>) =>
+  !['CANCELADO', 'VENCIDO', 'ENVIADO_WHATSAPP'].includes(o.status)
+
 export const isExpired = (o: Pick<Order, 'status' | 'expiresAt'>, now = new Date()) =>
   o.status === 'ENVIADO_WHATSAPP' && new Date(o.expiresAt) < now
 

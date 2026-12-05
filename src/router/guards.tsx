@@ -17,3 +17,9 @@ export function ProtectedRoute({ children, roles }: { children: ReactNode; roles
 export const AdminRoute = ({ children }: { children: ReactNode }) => (
   <ProtectedRoute roles={['ADMIN', 'VENDEDOR']}>{children}</ProtectedRoute>
 )
+
+/** Pantallas solo para el administrador: el vendedor vuelve al resumen. */
+export function AdminOnly({ children }: { children: ReactNode }) {
+  const role = useAuth((s) => s.user?.role)
+  return role === 'ADMIN' ? children : <Navigate to="/admin" replace />
+}

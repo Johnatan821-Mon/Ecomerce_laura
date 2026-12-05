@@ -11,7 +11,6 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined
-          if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) return 'charts'
           if (id.includes('/msw/') || id.includes('@mswjs')) return 'mocks'
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor'
           return undefined

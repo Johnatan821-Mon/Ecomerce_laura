@@ -298,6 +298,8 @@ export interface AuthSession {
 }
 
 export interface Customer extends User {
+  /** Cliente sin cuenta, agrupado por celular de sus pedidos. */
+  guest: boolean
   active: boolean
   createdAt: string
   ordersCount: number
