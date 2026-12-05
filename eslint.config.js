@@ -17,5 +17,6 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  { files: ['scripts/**/*.ts', 'vite.config.ts'], languageOptions: { globals: globals.node } },
   { files: ['src/components/**/*.tsx', 'src/layouts/**/*.tsx'], rules: { 'react-refresh/only-export-components': 'off' } },
 )

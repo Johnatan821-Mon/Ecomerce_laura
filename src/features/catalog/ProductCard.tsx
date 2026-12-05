@@ -11,7 +11,6 @@ import { cn } from '@/utils/cn'
 import { ProductImage } from './ProductImage'
 import { TAG } from './tags'
 
-
 export function ProductBadges({ product, className }: { product: Product; className?: string }) {
   if (!inStock(product))
     return (

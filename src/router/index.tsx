@@ -9,6 +9,8 @@ import { StoreLayout } from '@/layouts/StoreLayout'
 import { AdminRoute, ProtectedRoute } from './guards'
 
 const HomePage = lazy(() => import('@/features/home/HomePage'))
+const CatalogPage = lazy(() => import('@/features/catalog/CatalogPage'))
+const ProductPage = lazy(() => import('@/features/catalog/ProductPage'))
 const LegalPage = lazy(() => import('@/features/content/LegalPage'))
 const DesignSystemPage = lazy(() => import('@/features/design-system/DesignSystemPage'))
 
@@ -27,9 +29,9 @@ export function AppRouter() {
         <Route element={<StoreLayout />}>
           <Route index element={<HomePage />} />
           <Route path="sistema" element={<DesignSystemPage />} />
-          <Route path="tienda" element={<Pending title="Tienda" phase={2} />} />
-          <Route path="tienda/:categoria" element={<Pending title="Tienda" phase={2} />} />
-          <Route path="producto/:slug" element={<Pending title="Producto" phase={2} />} />
+          <Route path="tienda" element={<CatalogPage />} />
+          <Route path="tienda/:categoria" element={<CatalogPage />} />
+          <Route path="producto/:slug" element={<ProductPage />} />
           <Route path="carrito" element={<Pending title="Carrito" phase={3} />} />
           <Route path="pedido" element={<Pending title="Datos de envío" phase={3} />} />
           <Route path="pedido/:codigo" element={<Pending title="Seguimiento del pedido" phase={3} />} />
