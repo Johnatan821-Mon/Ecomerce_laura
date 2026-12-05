@@ -2,34 +2,36 @@ import { Heart, Menu, ShoppingBag, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '@/components/brand'
+import { CookieBanner } from '@/components/CookieBanner'
 import { Drawer } from '@/components/ui/overlay'
+import { WhatsAppFab } from '@/components/WhatsAppFab'
 import { CartDrawer } from '@/features/cart/CartDrawer'
+import { useCategories, useContent, useSettings } from '@/hooks/queries'
+import { useAuthActions } from '@/hooks/useAuthActions'
+import { useAuth } from '@/store/auth'
 import { cartCount, useCart } from '@/store/cart'
 import { useUi } from '@/store/ui'
 import { cn } from '@/utils/cn'
-import { STORE_NAME, SUPPORT_HOURS } from '@/utils/constants'
+import { STORE_NAME } from '@/utils/constants'
 import { waLink } from '@/utils/whatsapp'
-
-const nav = [
-  { to: '/tienda', label: 'Tienda' },
-  { to: '/tienda/vitaminas', label: 'Vitaminas' },
-  { to: '/tienda/proteina-y-deporte', label: 'Proteína y deporte' },
-  { to: '/tienda/snacks-saludables', label: 'Snacks' },
-]
-
-const legal = [
-  { to: '/legal/terminos', label: 'Términos y condiciones' },
-  { to: '/legal/privacidad', label: 'Tratamiento de datos' },
-  { to: '/legal/envios', label: 'Envíos' },
-  { to: '/legal/cambios-y-devoluciones', label: 'Cambios y devoluciones' },
-]
 
 const iconBtn = 'relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-menta'
 
 export function StoreLayout() {
   const count = useCart((s) => cartCount(s.lines))
   const setCartOpen = useUi((s) => s.setCartOpen)
+  const user = useAuth((s) => s.user)
+  const { logout } = useAuthActions()
+  const { settings } = useSettings()
+  const content = useContent()
+  const categories = useCategories()
   const [menu, setMenu] = useState(false)
+
+  const nav = [
+    { to: '/tienda', label: 'Tienda' },
+    ...(categories.data ?? []).slice(0, 3).map((c) => ({ to: `/tienda/${c.slug}`, label: c.name })),
+  ]
+  const accountHref = user && user.role !== 'CLIENTE' ? '/admin' : '/mi-cuenta'
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -37,17 +39,17 @@ export function StoreLayout() {
         Saltar al contenido
       </a>
       <header className="sticky top-0 z-40 border-b-2 border-bosque bg-papel/95 backdrop-blur">
-        <div className="container flex h-16 items-center gap-4">
+        <div className="container flex h-16 items-center gap-2 md:gap-4">
           <button
             type="button"
-            className={cn(iconBtn, 'md:hidden')}
+            className={cn(iconBtn, 'lg:hidden')}
             onClick={() => setMenu(true)}
             aria-label="Abrir menú"
           >
             <Menu className="h-5 w-5" aria-hidden />
           </button>
           <Logo />
-          <nav aria-label="Principal" className="ml-6 hidden gap-6 md:flex">
+          <nav aria-label="Principal" className="ml-6 hidden gap-6 lg:flex">
             {nav.map((n) => (
               <NavLink
                 key={n.to}
@@ -55,7 +57,7 @@ export function StoreLayout() {
                 end
                 className={({ isActive }) =>
                   cn(
-                    'border-b-2 py-1 font-semibold',
+                    'whitespace-nowrap border-b-2 py-1 font-semibold',
                     isActive ? 'border-bosque' : 'border-transparent hover:border-line',
                   )
                 }
@@ -65,11 +67,27 @@ export function StoreLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            <Link
+              to="/seguir-pedido"
+              className="mr-2 hidden whitespace-nowrap font-semibold hover:underline md:block"
+            >
+              Seguir pedido
+            </Link>
             <Link to="/mi-cuenta/favoritos" className={cn(iconBtn, 'hidden sm:flex')} aria-label="Favoritos">
               <Heart className="h-5 w-5" aria-hidden />
             </Link>
-            <Link to="/mi-cuenta" className={iconBtn} aria-label="Mi cuenta">
+            <Link
+              to={accountHref}
+              className={iconBtn}
+              aria-label={user ? `Mi cuenta (${user.name})` : 'Ingresar'}
+            >
               <User className="h-5 w-5" aria-hidden />
+              {user && (
+                <span
+                  className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-whatsapp ring-2 ring-papel"
+                  aria-hidden
+                />
+              )}
             </Link>
             <button
               type="button"
@@ -96,11 +114,13 @@ export function StoreLayout() {
         <nav aria-label="Menú móvil" className="flex flex-col">
           {[
             ...nav,
-            { to: '/mi-cuenta', label: 'Mi cuenta' },
+            ...(categories.data ?? []).slice(3).map((c) => ({ to: `/tienda/${c.slug}`, label: c.name })),
+            { to: '/seguir-pedido', label: 'Seguir pedido' },
+            { to: accountHref, label: user ? 'Mi cuenta' : 'Ingresar' },
             { to: '/mi-cuenta/favoritos', label: 'Favoritos' },
           ].map((n) => (
             <Link
-              key={n.to}
+              key={n.to + n.label}
               to={n.to}
               onClick={() => setMenu(false)}
               className="border-b border-line py-3 text-lg font-semibold"
@@ -108,6 +128,18 @@ export function StoreLayout() {
               {n.label}
             </Link>
           ))}
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false)
+                logout()
+              }}
+              className="py-3 text-left text-lg font-semibold text-alerta"
+            >
+              Cerrar sesión
+            </button>
+          )}
         </nav>
       </Drawer>
 
@@ -115,44 +147,84 @@ export function StoreLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-16 bg-bosque text-white">
-        <div className="container grid gap-10 py-12 md:grid-cols-3">
-          <div>
+      <footer className="mt-24 bg-bosque text-white">
+        <div className="container grid gap-10 py-12 md:grid-cols-4">
+          <div className="md:col-span-2">
             <Logo light />
-            <p className="mt-3 max-w-xs text-white/75">
+            <p className="mt-3 max-w-sm text-white/75">
               Productos de bienestar con envío a todo Colombia. Pides por WhatsApp y te confirmamos pago y
               envío.
             </p>
           </div>
           <div>
             <h2 className="text-xl">Atención</h2>
-            <p className="mt-2 text-white/75">{SUPPORT_HOURS}</p>
-            <a
-              className="mt-1 inline-block font-semibold underline underline-offset-4"
-              href={waLink('Hola, tengo una pregunta')}
-            >
-              Escríbenos por WhatsApp
-            </a>
+            <ul className="mt-2 space-y-1 text-white/75">
+              <li>{settings.hours}</li>
+              {settings.phone && <li>{settings.phone}</li>}
+              {settings.email && (
+                <li>
+                  <a href={`mailto:${settings.email}`} className="hover:text-white hover:underline">
+                    {settings.email}
+                  </a>
+                </li>
+              )}
+              <li>
+                <a
+                  className="font-semibold text-white underline underline-offset-4"
+                  href={waLink('Hola Healthy Dose, tengo una pregunta.', settings.whatsapp)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Escríbenos por WhatsApp
+                </a>
+              </li>
+              {[
+                ['Instagram', settings.instagram],
+                ['Facebook', settings.facebook],
+                ['TikTok', settings.tiktok],
+              ]
+                .filter(([, href]) => href)
+                .map(([label, href]) => (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white hover:underline"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+            </ul>
           </div>
           <nav aria-label="Políticas">
             <h2 className="text-xl">Políticas</h2>
             <ul className="mt-2 space-y-1 text-white/75">
-              {legal.map((l) => (
-                <li key={l.to}>
-                  <Link to={l.to} className="hover:text-white hover:underline">
-                    {l.label}
+              {content.data?.legal.map((l) => (
+                <li key={l.slug}>
+                  <Link to={`/legal/${l.slug}`} className="hover:text-white hover:underline">
+                    {l.title}
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link to="/seguir-pedido" className="hover:text-white hover:underline">
+                  Seguir mi pedido
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>
         <p className="container border-t border-white/15 py-5 text-sm text-white/60">
-          © {new Date().getFullYear()} {STORE_NAME}
+          © {new Date().getFullYear()} {STORE_NAME}. Los productos no reemplazan una alimentación balanceada
+          ni la consulta médica.
         </p>
       </footer>
 
       <CartDrawer />
+      <WhatsAppFab />
+      <CookieBanner />
     </div>
   )
 }

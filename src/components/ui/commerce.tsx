@@ -63,9 +63,12 @@ export function PriceTag({
   previousPrice,
   size = 'md',
   className,
+  from,
 }: {
   price: number
   previousPrice?: number
+  /** Muestra "Desde" cuando hay varias presentaciones. */
+  from?: boolean
   size?: 'sm' | 'md' | 'lg'
   className?: string
 }) {
@@ -73,6 +76,7 @@ export function PriceTag({
   const text = { sm: 'text-lg', md: 'text-2xl', lg: 'text-4xl' }[size]
   return (
     <p className={cn('flex flex-wrap items-baseline gap-x-2', className)}>
+      {from && <span className="text-sm">Desde</span>}
       <span className={cn('condensed num font-extrabold', text)}>
         <span className="sr-only">{hasPrevious ? 'Precio actual: ' : 'Precio: '}</span>
         {formatCOP(price)}

@@ -1,21 +1,31 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { PageLoader } from '@/components/ui/feedback'
+import { LoginPage, RecoverPage, RegisterPage } from '@/features/auth/AuthPages'
 import { NotFound, Pending } from '@/features/content/Pending'
 import { AccountLayout } from '@/layouts/AccountLayout'
 import { AdminLayout } from '@/layouts/AdminLayout'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { AdminRoute, ProtectedRoute } from './guards'
 
+const HomePage = lazy(() => import('@/features/home/HomePage'))
+const LegalPage = lazy(() => import('@/features/content/LegalPage'))
 const DesignSystemPage = lazy(() => import('@/features/design-system/DesignSystemPage'))
 
-/** Rutas del plan (§3). Las pantallas pendientes indican en qué fase se construyen. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => window.scrollTo(0, 0), [pathname])
+  return null
+}
+
+/** Rutas del plan (§3). */
 export function AppRouter() {
   return (
     <Suspense fallback={<PageLoader />}>
+      <ScrollToTop />
       <Routes>
         <Route element={<StoreLayout />}>
-          <Route index element={<Pending title="Inicio" phase={1} />} />
+          <Route index element={<HomePage />} />
           <Route path="sistema" element={<DesignSystemPage />} />
           <Route path="tienda" element={<Pending title="Tienda" phase={2} />} />
           <Route path="tienda/:categoria" element={<Pending title="Tienda" phase={2} />} />
@@ -23,10 +33,11 @@ export function AppRouter() {
           <Route path="carrito" element={<Pending title="Carrito" phase={3} />} />
           <Route path="pedido" element={<Pending title="Datos de envío" phase={3} />} />
           <Route path="pedido/:codigo" element={<Pending title="Seguimiento del pedido" phase={3} />} />
-          <Route path="login" element={<Pending title="Ingresar" phase={1} />} />
-          <Route path="registro" element={<Pending title="Crear cuenta" phase={1} />} />
-          <Route path="recuperar" element={<Pending title="Recuperar contraseña" phase={1} />} />
-          <Route path="legal/:pagina" element={<Pending title="Políticas" phase={1} />} />
+          <Route path="seguir-pedido" element={<Pending title="Seguir pedido" phase={3} />} />
+          <Route path="login" element={<LoginPage />} />
+          <Route path="registro" element={<RegisterPage />} />
+          <Route path="recuperar" element={<RecoverPage />} />
+          <Route path="legal/:pagina" element={<LegalPage />} />
           <Route
             path="mi-cuenta"
             element={

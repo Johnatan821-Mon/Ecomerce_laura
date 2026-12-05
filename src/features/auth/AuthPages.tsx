@@ -1,0 +1,229 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState, type ReactNode } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import type { z } from 'zod'
+import { authApi } from '@/api/auth'
+import { errorMessage } from '@/api/client'
+import { Seo } from '@/components/Seo'
+import { Button } from '@/components/ui/button'
+import { Alert } from '@/components/ui/feedback'
+import { Checkbox, Field, Input } from '@/components/ui/form'
+import { homeFor, useAuthActions } from '@/hooks/useAuthActions'
+import { useAuth } from '@/store/auth'
+import { forgotSchema, loginSchema, registerSchema } from '@/utils/validation'
+
+function AuthShell({
+  title,
+  intro,
+  children,
+  footer,
+}: {
+  title: string
+  intro: string
+  children: ReactNode
+  footer: ReactNode
+}) {
+  return (
+    <div className="container flex justify-center py-14">
+      <Seo title={title} noindex />
+      <div className="w-full max-w-md">
+        <h1 className="page-title">{title}</h1>
+        <p className="mt-2 text-bosque/75">{intro}</p>
+        <div className="mt-8">{children}</div>
+        <div className="mt-8 border-t border-line pt-5 text-sm">{footer}</div>
+      </div>
+    </div>
+  )
+}
+
+const useFrom = () => (useLocation().state as { from?: string } | null)?.from
+
+export function LoginPage() {
+  const from = useFrom()
+  const { user } = useAuth()
+  const { signedIn } = useAuthActions()
+  const [error, setError] = useState<string | null>(null)
+  const f = useForm<z.input<typeof loginSchema>>({ resolver: zodResolver(loginSchema) })
+  if (user) return <Navigate to={homeFor({ user, accessToken: '' })} replace />
+
+  const submit = f.handleSubmit(async (v) => {
+    setError(null)
+    try {
+      await signedIn(await authApi.login(v.email, v.password), from)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  })
+
+  return (
+    <AuthShell
+      title="Ingresar"
+      intro="Para ver tus pedidos y usar tus direcciones guardadas. No necesitas cuenta para comprar."
+      footer={
+        <p>
+          ¿No tienes cuenta?{' '}
+          <Link to="/registro" state={{ from }} className="link">
+            Crear cuenta
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {error && <Alert tone="error">{error}</Alert>}
+        <Field label="Correo" error={f.formState.errors.email?.message}>
+          {(a) => <Input {...a} {...f.register('email')} type="email" autoComplete="email" />}
+        </Field>
+        <Field label="Contraseña" error={f.formState.errors.password?.message}>
+          {(a) => (
+            <Input {...a} {...f.register('password')} type="password" autoComplete="current-password" />
+          )}
+        </Field>
+        <Link to="/recuperar" className="link block text-sm">
+          Olvidé mi contraseña
+        </Link>
+        <Button type="submit" className="w-full" loading={f.formState.isSubmitting}>
+          Ingresar
+        </Button>
+      </form>
+    </AuthShell>
+  )
+}
+
+export function RegisterPage() {
+  const from = useFrom()
+  const { user } = useAuth()
+  const { signedIn } = useAuthActions()
+  const [error, setError] = useState<string | null>(null)
+  const f = useForm<z.input<typeof registerSchema>, unknown, z.output<typeof registerSchema>>({
+    resolver: zodResolver(registerSchema),
+  })
+  const e = f.formState.errors
+  if (user) return <Navigate to={homeFor({ user, accessToken: '' })} replace />
+
+  const submit = f.handleSubmit(async (v) => {
+    setError(null)
+    try {
+      await signedIn(
+        await authApi.register({
+          name: v.name,
+          email: v.email,
+          phone: v.phone || undefined,
+          password: v.password,
+        }),
+        from,
+      )
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  })
+
+  return (
+    <AuthShell
+      title="Crear cuenta"
+      intro="Guarda tus direcciones, sigue tus pedidos y repite una compra con un clic."
+      footer={
+        <p>
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login" state={{ from }} className="link">
+            Ingresar
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {error && <Alert tone="error">{error}</Alert>}
+        <Field label="Nombre y apellido" error={e.name?.message}>
+          {(a) => <Input {...a} {...f.register('name')} autoComplete="name" />}
+        </Field>
+        <Field label="Correo" error={e.email?.message}>
+          {(a) => <Input {...a} {...f.register('email')} type="email" autoComplete="email" />}
+        </Field>
+        <Field
+          label="Celular"
+          hint="Opcional. Lo usamos para prellenar tus pedidos."
+          error={e.phone?.message}
+        >
+          {(a) => <Input {...a} {...f.register('phone')} inputMode="tel" autoComplete="tel" />}
+        </Field>
+        <Field
+          label="Contraseña"
+          hint="Mínimo 8 caracteres, con letras y números."
+          error={e.password?.message}
+        >
+          {(a) => <Input {...a} {...f.register('password')} type="password" autoComplete="new-password" />}
+        </Field>
+        <Field label="Repite la contraseña" error={e.confirm?.message}>
+          {(a) => <Input {...a} {...f.register('confirm')} type="password" autoComplete="new-password" />}
+        </Field>
+        <div>
+          <label className="flex items-start gap-3">
+            <Checkbox
+              onCheckedChange={(v) =>
+                f.setValue('acceptData', v === true ? true : (undefined as never), { shouldValidate: true })
+              }
+              aria-invalid={!!e.acceptData}
+            />
+            <span className="text-sm">
+              Autorizo el tratamiento de mis datos según la{' '}
+              <Link to="/legal/privacidad" className="link" target="_blank">
+                política de datos
+              </Link>
+              .
+            </span>
+          </label>
+          {e.acceptData && (
+            <p className="error-text" role="alert">
+              {e.acceptData.message}
+            </p>
+          )}
+        </div>
+        <Button type="submit" className="w-full" loading={f.formState.isSubmitting}>
+          Crear cuenta
+        </Button>
+      </form>
+    </AuthShell>
+  )
+}
+
+export function RecoverPage() {
+  const [sent, setSent] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const f = useForm<z.input<typeof forgotSchema>>({ resolver: zodResolver(forgotSchema) })
+  const submit = f.handleSubmit(async (v) => {
+    setError(null)
+    try {
+      await authApi.forgot(v.email)
+      setSent(v.email)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  })
+  return (
+    <AuthShell
+      title="Recuperar contraseña"
+      intro="Te enviamos un enlace para crear una contraseña nueva."
+      footer={
+        <Link to="/login" className="link">
+          Volver a ingresar
+        </Link>
+      }
+    >
+      {sent ? (
+        <Alert tone="success" title="Revisa tu correo">
+          Si {sent} tiene una cuenta, en unos minutos llega el enlace. Revisa también la carpeta de spam.
+        </Alert>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {error && <Alert tone="error">{error}</Alert>}
+          <Field label="Correo" error={f.formState.errors.email?.message}>
+            {(a) => <Input {...a} {...f.register('email')} type="email" autoComplete="email" />}
+          </Field>
+          <Button type="submit" className="w-full" loading={f.formState.isSubmitting}>
+            Enviar enlace
+          </Button>
+        </form>
+      )}
+    </AuthShell>
+  )
+}

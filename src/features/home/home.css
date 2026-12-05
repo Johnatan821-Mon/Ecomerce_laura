@@ -1,0 +1,36 @@
+/* Único momento de movimiento del inicio: la etiqueta se "imprime" fila por fila al cargar. */
+.hero-label > div > * {
+  animation: label-row 0.4s ease-out both;
+}
+.hero-label > div > *:nth-child(1) {
+  animation-delay: 0.1s;
+}
+.hero-label > div > *:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.hero-label > div > *:nth-child(3) {
+  animation-delay: 0.26s;
+}
+.hero-label > div > *:nth-child(4) {
+  animation-delay: 0.34s;
+}
+.hero-label > div > *:nth-child(5) {
+  animation-delay: 0.42s;
+}
+.hero-label > div > *:nth-child(6) {
+  animation-delay: 0.5s;
+}
+.hero-label > div > *:nth-child(7) {
+  animation-delay: 0.58s;
+}
+
+@keyframes label-row {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}

@@ -18,7 +18,7 @@ import {
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useUi } from '@/store/ui'
 import { formatCOP } from '@/utils/format'
-import { ProductCardPreview } from './ProductCardPreview'
+import { ProductCard } from '@/features/catalog/ProductCard'
 
 const colors = [
   { name: 'Papel', hex: '#FBFCF9', cls: 'bg-papel', use: 'Fondo' },
@@ -58,7 +58,10 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 export default function DesignSystemPage() {
   usePageTitle('Sistema de diseño')
-  const products = useQuery({ queryKey: ['products'], queryFn: catalogApi.products })
+  const products = useQuery({
+    queryKey: ['products', 'sistema'],
+    queryFn: () => catalogApi.products({ limite: 3 }),
+  })
   const setCartOpen = useUi((s) => s.setCartOpen)
   const [qty, setQty] = useState(2)
   const [modal, setModal] = useState(false)
@@ -136,8 +139,8 @@ export default function DesignSystemPage() {
           </Alert>
         ) : (
           <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {products.data.map((p) => (
-              <ProductCardPreview key={p.id} product={p} />
+            {products.data.items.map((p) => (
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         )}
@@ -155,7 +158,9 @@ export default function DesignSystemPage() {
           <NutritionLabel
             serving="1 scoop (30 g)"
             rows={
-              products.data?.[0]?.nutrition ?? [{ label: 'Proteína', amount: '24 g', dailyValue: '48 %' }]
+              products.data?.items[0]?.nutrition ?? [
+                { label: 'Proteína', amount: '24 g', dailyValue: '48 %' },
+              ]
             }
           />
           <DoseLabel title="Resumen del pedido" subtitle="3 productos">

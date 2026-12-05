@@ -1,0 +1,169 @@
+import type {
+  Category,
+  Coupon,
+  Goal,
+  Order,
+  OrderStatus,
+  Product,
+  Review,
+  SavedAddress,
+  Settings,
+  ShippingZone,
+  SiteContent,
+  StockMovement,
+} from '@/types'
+import { isExpired, releasesStock } from '@/utils/orders'
+import {
+  categories,
+  goals,
+  seedContent,
+  seedCoupons,
+  seedOrders,
+  seedProducts,
+  seedSettings,
+  seedUsers,
+  seedZones,
+  type MockUser,
+} from './data'
+
+/** Base en memoria del backend simulado. Se guarda en localStorage para sobrevivir recargas. */
+export interface Db {
+  products: Product[]
+  categories: Category[]
+  goals: Goal[]
+  users: MockUser[]
+  orders: Order[]
+  addresses: Record<string, SavedAddress[]>
+  carts: Record<string, { variantId: string; quantity: number }[]>
+  zones: ShippingZone[]
+  coupons: Coupon[]
+  settings: Settings
+  content: SiteContent
+  reviews: Review[]
+  movements: StockMovement[]
+  seq: { order: number; id: number }
+  sessionUserId: string | null
+}
+
+const KEY = 'hd-mock-db-v1'
+
+function fresh(): Db {
+  const products = seedProducts()
+  const orders = seedOrders(products)
+  return {
+    products,
+    categories: structuredClone(categories),
+    goals: structuredClone(goals),
+    users: structuredClone(seedUsers),
+    orders,
+    addresses: {},
+    carts: {},
+    zones: structuredClone(seedZones),
+    coupons: structuredClone(seedCoupons),
+    settings: structuredClone(seedSettings),
+    content: structuredClone(seedContent),
+    reviews: [],
+    movements: [],
+    seq: { order: orders.length, id: 1000 },
+    sessionUserId: null,
+  }
+}
+
+function load(): Db {
+  try {
+    const raw = globalThis.localStorage?.getItem(KEY)
+    if (raw) return JSON.parse(raw) as Db
+  } catch {
+    /* almacenamiento no disponible o dañado: se empieza de cero */
+  }
+  return fresh()
+}
+
+export let db: Db = load()
+
+export function save() {
+  try {
+    globalThis.localStorage?.setItem(KEY, JSON.stringify(db))
+  } catch {
+    /* cuota llena (fotos grandes): la sesión sigue en memoria */
+  }
+}
+
+export function resetDb() {
+  db = fresh()
+  save()
+}
+
+export const nextId = (prefix: string) => `${prefix}${++db.seq.id}`
+
+export const findVariant = (variantId: string) => {
+  for (const p of db.products) {
+    const v = p.variants.find((x) => x.id === variantId)
+    if (v) return { product: p, variant: v }
+  }
+  return undefined
+}
+
+export function logMovement(variantId: string, delta: number, reason: string, by: string, lotCode?: string) {
+  const f = findVariant(variantId)
+  if (!f) return
+  db.movements.unshift({
+    id: nextId('m'),
+    variantId,
+    productName: f.product.name,
+    variantLabel: [f.variant.flavor, f.variant.size].filter(Boolean).join(' · '),
+    delta,
+    reason,
+    lotCode,
+    at: new Date().toISOString(),
+    by,
+  })
+}
+
+/** Descuenta (o devuelve) stock y registra el movimiento. Consume lotes del más próximo a vencer. */
+export function moveStock(variantId: string, delta: number, reason: string, by: string) {
+  const f = findVariant(variantId)
+  if (!f) return
+  f.variant.stock = Math.max(0, f.variant.stock + delta)
+  if (delta < 0) {
+    let left = -delta
+    for (const lot of [...f.variant.lots].sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))) {
+      const take = Math.min(lot.quantity, left)
+      lot.quantity -= take
+      left -= take
+      if (!left) break
+    }
+  } else if (delta > 0 && f.variant.lots.length) {
+    f.variant.lots[0].quantity += delta
+  }
+  logMovement(variantId, delta, reason, by)
+}
+
+export function setStatus(order: Order, status: OrderStatus, by: string, note?: string) {
+  if (releasesStock(status) && !releasesStock(order.status)) {
+    order.lines.forEach((l) =>
+      moveStock(l.variantId, l.quantity, `Pedido ${order.code} ${status.toLowerCase()}`, by),
+    )
+  }
+  order.status = status
+  order.history.push({ status, at: new Date().toISOString(), by, note })
+}
+
+/** Pedidos sin confirmar después del plazo de reserva pasan a VENCIDO y liberan stock. */
+export function expireOrders() {
+  let changed = false
+  for (const o of db.orders) {
+    if (isExpired(o)) {
+      setStatus(o, 'VENCIDO', 'Sistema')
+      changed = true
+    }
+  }
+  if (changed) save()
+}
+
+export const publicOrder = (o: Order) => {
+  const { internalNote: _internalNote, ...rest } = o
+  return rest
+}
+
+export const currentUser = () => db.users.find((u) => u.id === db.sessionUserId && u.active)
