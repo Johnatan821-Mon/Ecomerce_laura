@@ -11,6 +11,12 @@ import { AdminRoute, ProtectedRoute } from './guards'
 const HomePage = lazy(() => import('@/features/home/HomePage'))
 const CatalogPage = lazy(() => import('@/features/catalog/CatalogPage'))
 const ProductPage = lazy(() => import('@/features/catalog/ProductPage'))
+const CartPage = lazy(() => import('@/features/cart/CartPage'))
+const CheckoutPage = lazy(() => import('@/features/checkout/CheckoutPage'))
+const OrderStatusPage = lazy(() => import('@/features/orders/OrderStatusPage'))
+const TrackPage = lazy(() =>
+  import('@/features/orders/OrderStatusPage').then((m) => ({ default: m.TrackPage })),
+)
 const LegalPage = lazy(() => import('@/features/content/LegalPage'))
 const DesignSystemPage = lazy(() => import('@/features/design-system/DesignSystemPage'))
 
@@ -32,10 +38,10 @@ export function AppRouter() {
           <Route path="tienda" element={<CatalogPage />} />
           <Route path="tienda/:categoria" element={<CatalogPage />} />
           <Route path="producto/:slug" element={<ProductPage />} />
-          <Route path="carrito" element={<Pending title="Carrito" phase={3} />} />
-          <Route path="pedido" element={<Pending title="Datos de envío" phase={3} />} />
-          <Route path="pedido/:codigo" element={<Pending title="Seguimiento del pedido" phase={3} />} />
-          <Route path="seguir-pedido" element={<Pending title="Seguir pedido" phase={3} />} />
+          <Route path="carrito" element={<CartPage />} />
+          <Route path="pedido" element={<CheckoutPage />} />
+          <Route path="pedido/:codigo" element={<OrderStatusPage />} />
+          <Route path="seguir-pedido" element={<TrackPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="registro" element={<RegisterPage />} />
           <Route path="recuperar" element={<RecoverPage />} />

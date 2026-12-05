@@ -431,12 +431,14 @@ export function seedOrders(products: Product[]): Order[] {
     'EN_PREPARACION',
     'PAGADO',
     'CONFIRMADO',
-    'ENVIADO_WHATSAPP',
+    'CONFIRMADO',
     'CANCELADO',
   ]
   const orders: Order[] = []
   for (let n = 1; n <= 24; n++) {
-    const created = Date.now() - (24 - n) * 1.2 * day - 3_600_000
+    // Los pendientes son recientes para que no venzan al abrir la demo.
+    const created =
+      n > 21 ? Date.now() - (25 - n) * 3 * 3_600_000 : Date.now() - (24 - n) * 1.2 * day - 3_600_000
     const status = n > 21 ? 'ENVIADO_WHATSAPP' : statuses[n % statuses.length]
     const picks = [products[n % products.length], products[(n * 7) % products.length]]
     const lines: OrderLine[] = picks.map((p, k) => {

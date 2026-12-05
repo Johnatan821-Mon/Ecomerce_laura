@@ -1,13 +1,25 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { CartLine } from '@/types'
+import type { CartLine, OrderConflict } from '@/types'
+
+interface ShipTo {
+  department: string
+  city: string
+}
 
 interface CartState {
   lines: CartLine[]
+  /** Destino para estimar el envío antes del checkout. */
+  shipTo: ShipTo | null
+  couponCode: string | null
   add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void
   setQuantity: (variantId: string, quantity: number) => void
   remove: (variantId: string) => void
   clear: () => void
+  setShipTo: (s: ShipTo | null) => void
+  setCoupon: (code: string | null) => void
+  /** Aplica precios y stock que devolvió el backend (respuesta 409 al registrar el pedido). */
+  applyConflict: (c: OrderConflict) => void
 }
 
 const clamp = (n: number, max: number) => Math.max(1, Math.min(Math.floor(n), Math.max(1, max)))
@@ -17,6 +29,8 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
+      shipTo: null,
+      couponCode: null,
       add: (line, quantity = 1) =>
         set((s) => {
           const existing = s.lines.find((l) => l.variantId === line.variantId)
@@ -38,9 +52,30 @@ export const useCart = create<CartState>()(
           ),
         })),
       remove: (variantId) => set((s) => ({ lines: s.lines.filter((l) => l.variantId !== variantId) })),
-      clear: () => set({ lines: [] }),
+      clear: () => set({ lines: [], couponCode: null }),
+      setShipTo: (shipTo) => set({ shipTo }),
+      setCoupon: (couponCode) => set({ couponCode }),
+      applyConflict: (c) =>
+        set((s) => ({
+          lines: s.lines
+            .map((l) => {
+              const u = c.lines.find((x) => x.variantId === l.variantId)
+              if (!u) return l
+              return {
+                ...l,
+                unitPrice: u.price,
+                maxQuantity: u.stock,
+                quantity: Math.min(l.quantity, u.stock),
+              }
+            })
+            .filter((l) => l.quantity > 0),
+        })),
     }),
-    { name: 'hd-cart', version: 1 },
+    {
+      name: 'hd-cart',
+      version: 2,
+      migrate: (s) => ({ shipTo: null, couponCode: null, ...(s as object) }) as CartState,
+    },
   ),
 )
 
