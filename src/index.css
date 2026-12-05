@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-papel font-sans text-bosque antialiased;
+  }
+  /* Titulares condensados y pesados, como el panel de una etiqueta de suplemento */
+  h1,
+  h2,
+  h3 {
+    @apply font-extrabold tracking-tight;
+    font-stretch: 72%;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-cobalto ring-offset-2 ring-offset-papel;
+  }
+  ::selection {
+    @apply bg-capsula text-bosque;
+  }
+  img {
+    @apply max-w-full;
+  }
+}
+
+@layer components {
+  .condensed {
+    font-stretch: 72%;
+  }
+  .wide {
+    font-stretch: 112%;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    @apply rounded-card border border-line bg-white;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-bosque;
+  }
+  .hint {
+    @apply mt-1.5 text-sm text-bosque/70;
+  }
+  .error-text {
+    @apply mt-1.5 text-sm font-medium text-alerta;
+  }
+  .link {
+    @apply font-semibold text-cobalto underline underline-offset-4 hover:text-cobalto-dark;
+  }
+  .page-title {
+    @apply text-3xl leading-tight md:text-4xl;
+  }
+  .prose-width {
+    @apply max-w-[68ch];
+  }
+  .scroll-x {
+    @apply overflow-x-auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-base {
+    @apply w-full text-left text-sm;
+  }
+  .table-base th {
+    @apply whitespace-nowrap border-b-2 border-bosque px-4 py-3 text-sm font-bold;
+  }
+  .table-base td {
+    @apply border-b border-line px-4 py-3 align-middle;
+  }
+  .table-base tr:last-child td {
+    @apply border-b-0;
+  }
+  .skip-link {
+    @apply fixed left-4 top-2 z-[200] -translate-y-20 rounded-full bg-bosque px-5 py-3 font-bold text-white transition-transform focus:translate-y-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
