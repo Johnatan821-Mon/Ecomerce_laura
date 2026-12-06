@@ -83,7 +83,7 @@ export function PriceTag({
       </span>
       {hasPrevious && (
         <>
-          <s className="num text-sm text-bosque/60">
+          <s className="num text-sm text-bosque/75">
             <span className="sr-only">Antes: </span>
             {formatCOP(previousPrice)}
           </s>

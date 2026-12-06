@@ -116,7 +116,7 @@ function OrderStatusPage({ codigo }: { codigo: string }) {
       <Seo title={`Pedido ${order.code}`} noindex />
       {state?.justCreated ? (
         <>
-          <p className="font-semibold text-whatsapp">Pedido registrado</p>
+          <p className="font-semibold text-whatsapp-dark">Pedido registrado</p>
           <h1 className="condensed num text-6xl font-black leading-none md:text-[6rem]">{order.code}</h1>
           <p className="prose-width mt-4 text-lg">
             {state.whatsappOpened

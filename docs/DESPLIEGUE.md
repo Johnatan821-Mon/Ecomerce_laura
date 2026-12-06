@@ -59,6 +59,20 @@ Lo importante de la configuración:
 - Hacer un pedido de prueba completo y verificar que el mensaje llega al WhatsApp configurado.
 - Registrar la URL de `sitemap.xml` en Google Search Console.
 
+### Última medición (2026-12-05, Lighthouse 13.7 móvil, build de producción en local)
+
+| Página | Performance | Accessibility | Best Practices | SEO |
+| --- | --- | --- | --- | --- |
+| Inicio | 75 | 100 | 100 | 100 |
+| Ficha de producto | 66 | 96 → corregido después de medir | 100 | 100 |
+| Catálogo | 73 | 99 | 100 | 100 |
+
+Medido con `VITE_USE_MOCKS=true`: el backend simulado (MSW y datos de ejemplo, ~150 KB comprimidos) se
+descarga y ejecuta antes de pintar la tienda, y es lo que más pesa. El mismo inicio sin el backend simulado
+dio 86 en Performance, pero sin datos (no había backend), así que es una cota optimista. La medición que
+vale para la meta del plan (≥ 85) es la del sitio publicado con el backend real. Lo que queda en la app
+sola son ~570 ms de bloqueo por JavaScript.
+
 ## 5. Volver a una versión anterior
 
 Guardar cada `dist/` con fecha (`/var/www/healthydose/releases/2026-12-05/`) y apuntar `root` a un enlace

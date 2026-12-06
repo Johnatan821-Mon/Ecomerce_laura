@@ -257,7 +257,7 @@ export default function ProductPage() {
             aria-live="polite"
             className={cn(
               'mt-2 font-semibold',
-              soldOut || variant.stock <= 5 ? 'text-alerta' : 'text-whatsapp',
+              soldOut || variant.stock <= 5 ? 'text-alerta' : 'text-whatsapp-dark',
             )}
           >
             {soldOut

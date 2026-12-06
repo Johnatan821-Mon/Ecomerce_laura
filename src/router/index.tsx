@@ -1,21 +1,27 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { PageLoader } from '@/components/ui/feedback'
-import {
-  AddressesPage,
-  FavoritesPage,
-  OrderDetailPage,
-  OrdersPage,
-  ProfilePage,
-} from '@/features/account/AccountPages'
-import { LoginPage, RecoverPage, RegisterPage } from '@/features/auth/AuthPages'
 import { NotFound } from '@/features/content/Pending'
-import { AccountLayout } from '@/layouts/AccountLayout'
-import { AdminLayout } from '@/layouts/AdminLayout'
 import { StoreLayout } from '@/layouts/StoreLayout'
 import { AdminOnly, AdminRoute, ProtectedRoute } from './guards'
 
 const HomePage = lazy(() => import('@/features/home/HomePage'))
+
+// Cuenta, ingreso y panel no se usan al entrar a la tienda: se descargan solo cuando se visitan.
+const accountPages = () => import('@/features/account/AccountPages')
+const OrdersPage = lazy(() => accountPages().then((m) => ({ default: m.OrdersPage })))
+const OrderDetailPage = lazy(() => accountPages().then((m) => ({ default: m.OrderDetailPage })))
+const AddressesPage = lazy(() => accountPages().then((m) => ({ default: m.AddressesPage })))
+const FavoritesPage = lazy(() => accountPages().then((m) => ({ default: m.FavoritesPage })))
+const ProfilePage = lazy(() => accountPages().then((m) => ({ default: m.ProfilePage })))
+const authPages = () => import('@/features/auth/AuthPages')
+const LoginPage = lazy(() => authPages().then((m) => ({ default: m.LoginPage })))
+const RegisterPage = lazy(() => authPages().then((m) => ({ default: m.RegisterPage })))
+const RecoverPage = lazy(() => authPages().then((m) => ({ default: m.RecoverPage })))
+const AccountLayout = lazy(() =>
+  import('@/layouts/AccountLayout').then((m) => ({ default: m.AccountLayout })),
+)
+const AdminLayout = lazy(() => import('@/layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })))
 const CatalogPage = lazy(() => import('@/features/catalog/CatalogPage'))
 const ProductPage = lazy(() => import('@/features/catalog/ProductPage'))
 const CartPage = lazy(() => import('@/features/cart/CartPage'))

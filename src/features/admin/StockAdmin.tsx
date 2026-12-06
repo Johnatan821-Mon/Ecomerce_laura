@@ -276,7 +276,7 @@ export function InventoryPage() {
                       <td
                         className={cn(
                           'num flex items-center justify-end gap-1 font-bold',
-                          m.delta < 0 ? 'text-alerta' : 'text-whatsapp',
+                          m.delta < 0 ? 'text-alerta' : 'text-whatsapp-dark',
                         )}
                       >
                         {m.delta < 0 ? (

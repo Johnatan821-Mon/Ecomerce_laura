@@ -56,7 +56,7 @@ function Showcase({ products }: { products: Product[] }) {
           ) : (
             <Skeleton className="h-40 bg-white/30" />
           )}
-          <p className="prose-width mt-5 text-lg opacity-90">{banner?.text}</p>
+          <p className="prose-width mt-5 text-lg">{banner?.text}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to={`/producto/${p.slug}`}
@@ -116,8 +116,8 @@ function Showcase({ products }: { products: Product[] }) {
                 )}
               >
                 <ProductArt
-                  name={x.name}
-                  brand={x.brand}
+                  name=""
+                  brand=""
                   categorySlug={x.categorySlug}
                   dose={productDose(x)}
                   className="h-16 w-16"
@@ -148,7 +148,7 @@ function Hero() {
       {featured.data?.items.length ? (
         <Showcase products={featured.data.items} />
       ) : (
-        <Skeleton className="panel h-[34rem]" />
+        <Skeleton className="panel h-[62rem] sm:h-[52rem] lg:h-[38rem]" />
       )}
       <form onSubmit={submit} role="search" className="mx-auto mt-6 flex max-w-2xl gap-2">
         <label htmlFor="hero-q" className="sr-only">
@@ -178,6 +178,13 @@ function Hero() {
 function Promo() {
   const content = useContent()
   const promo = content.data?.promo
+  // Mientras carga se reserva el espacio para que el resto de la página no salte.
+  if (content.isPending)
+    return (
+      <div className="container mt-14">
+        <Skeleton className="panel h-36" />
+      </div>
+    )
   if (!promo) return null
   return (
     <section className="container mt-14">

@@ -13,8 +13,12 @@ export const Spinner = ({ className }: { className?: string }) => (
   />
 )
 
+/** Ocupa la pantalla: así el pie de página no aparece y salta cuando llega el contenido. */
 export const PageLoader = ({ label = 'Cargando…' }: { label?: string }) => (
-  <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-bosque/70" role="status">
+  <div
+    className="flex min-h-[100svh] flex-col items-center justify-center gap-3 text-bosque/70"
+    role="status"
+  >
     <Loader2 className="h-8 w-8 animate-spin text-cobalto" aria-hidden />
     <p className="font-semibold">{label}</p>
   </div>
@@ -144,7 +148,7 @@ export const toast = {
 export function Toaster() {
   const { items, remove } = useToastStore()
   const icon = { success: CheckCircle2, error: AlertCircle, info: Info }
-  const color = { success: 'text-whatsapp', error: 'text-alerta', info: 'text-cobalto' }
+  const color = { success: 'text-whatsapp-dark', error: 'text-alerta', info: 'text-cobalto' }
   return (
     <ToastPrimitive.Provider swipeDirection="right" duration={5000}>
       {items.map((t) => {
