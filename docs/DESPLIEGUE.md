@@ -73,6 +73,13 @@ dio 86 en Performance, pero sin datos (no había backend), así que es una cota 
 vale para la meta del plan (≥ 85) es la del sitio publicado con el backend real. Lo que queda en la app
 sola son ~570 ms de bloqueo por JavaScript.
 
+**Ficha de producto, 2026-12-06.** Accessibility quedó en 100 tras la corrección de contraste. La página de
+entrada ahora se descarga en paralelo con el arranque de los mocks (`src/router/preload.ts`): la petición del
+producto sale a 1,3 s en lugar de 2,1 s. Performance dio entre 49 y 56 en tres corridas, con el equipo
+cargado (otra build y un servidor de desarrollo abiertos), así que la cifra varía mucho entre corridas. MSW
+solo suma ~1,8 s de ejecución de JavaScript con la CPU limitada. Por eso la cifra válida sigue siendo la del
+sitio publicado con el backend real.
+
 ## 5. Volver a una versión anterior
 
 Guardar cada `dist/` con fecha (`/var/www/healthydose/releases/2026-12-05/`) y apuntar `root` a un enlace
