@@ -31,9 +31,8 @@ export function AdminLayout() {
         Saltar al contenido
       </a>
       <aside className="bg-bosque p-4 text-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col">
-        <Link to="/admin" aria-label="Resumen del panel">
-          <Logo light />
-        </Link>
+        {/* El logo ya es un enlace al inicio de la tienda; envolverlo en otro dejaba un <a> dentro de otro. */}
+        <Logo light />
         <nav aria-label="Panel" className="mt-6 flex gap-1 overflow-x-auto md:flex-col md:overflow-y-auto">
           {links
             .filter((l) => isAdmin || l.staff)
