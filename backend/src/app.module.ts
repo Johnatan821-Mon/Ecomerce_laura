@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { AuthGuard, RolesGuard } from './common/auth.guard.js';
@@ -20,6 +21,7 @@ import { StoreModule } from './store/store.module.js';
     AuthModule,
     CatalogModule,
     OrdersModule,
+    AccountModule,
     HealthModule,
     SeedModule,
   ],
