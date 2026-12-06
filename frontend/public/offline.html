@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFCF9" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <title>Sin conexión · Healthy Dose</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #fbfcf9;
+        color: #123d2d;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      img {
+        width: 180px;
+        height: auto;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 24px 0 8px;
+      }
+      p {
+        margin: 0 auto 24px;
+        max-width: 32ch;
+        color: #2b5644;
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 24px;
+        background: #2443d1;
+        color: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/logo.png" alt="Healthy Dose" width="233" height="144" />
+      <h1>Estás sin conexión</h1>
+      <p>Revisa tu internet y vuelve a intentarlo. Tu carrito sigue guardado en este dispositivo.</p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>

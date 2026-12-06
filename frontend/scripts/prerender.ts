@@ -50,11 +50,15 @@ function page(template: string, p: Product) {
     .join('\n    ')
   const min = Math.min(...p.variants.map((v) => v.price))
   const body = `<main><h1>${esc(p.name)}</h1><p>${esc(p.brand)}</p><p>Desde ${cop(min)}</p><p>${esc(p.description)}</p></main>`
-  return template
-    .replace(/<title>[\s\S]*?<\/title>/, '')
-    .replace(/<meta\s+name="description"[\s\S]*?\/>/, '')
-    .replace('</head>', `    ${head}\n  </head>`)
-    .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+  return (
+    template
+      .replace(/<title>[\s\S]*?<\/title>/, '')
+      .replace(/<meta\s+name="description"[\s\S]*?\/>/, '')
+      // La imagen genérica de la tienda cede el lugar a la foto del producto, si la hay.
+      .replace(p.images[0] ? /\s*<meta property="og:image(?::\w+)?" content="[^"]*" \/>/g : /$^/, '')
+      .replace('</head>', `    ${head}\n  </head>`)
+      .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+  )
 }
 
 const { products, categories } = await load()
