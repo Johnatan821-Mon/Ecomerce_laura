@@ -38,7 +38,7 @@ export function StoreLayout() {
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-40 border-b-2 border-bosque bg-papel/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-papel/90 backdrop-blur-md">
         <div className="container flex h-16 items-center gap-2 md:gap-4">
           <button
             type="button"
@@ -58,7 +58,7 @@ export function StoreLayout() {
                 className={({ isActive }) =>
                   cn(
                     'whitespace-nowrap border-b-2 py-1 font-semibold',
-                    isActive ? 'border-bosque' : 'border-transparent hover:border-line',
+                    isActive ? 'border-cobalto text-cobalto' : 'border-transparent hover:border-line',
                   )
                 }
               >
@@ -147,7 +147,7 @@ export function StoreLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-24 bg-bosque text-white">
+      <footer className="mt-24 rounded-t-panel bg-bosque text-white">
         <div className="container grid gap-10 py-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo light />

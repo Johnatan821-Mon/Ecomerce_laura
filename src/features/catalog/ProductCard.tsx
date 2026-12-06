@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button'
 import { PriceTag } from '@/components/ui/commerce'
 import { Badge } from '@/components/ui/feedback'
 import { useAddToCart } from '@/features/cart/useAddToCart'
+import { useGoals } from '@/hooks/queries'
 import { useWishlist } from '@/store/wishlist'
 import type { Product } from '@/types'
 import { inStock, variantLabel } from '@/utils/catalog'
 import { cn } from '@/utils/cn'
+import { doseVars, productDose } from '@/utils/dose'
 import { ProductImage } from './ProductImage'
 import { TAG } from './tags'
 
@@ -48,6 +50,20 @@ export function FavoriteButton({ product, className }: { product: Product; class
   )
 }
 
+/** Objetivo principal del producto, con su color. */
+export function GoalChip({ product, className }: { product: Product; className?: string }) {
+  const goals = useGoals()
+  const slug = product.goalSlugs[0]
+  if (!slug) return null
+  const name = goals.data?.find((g) => g.slug === slug)?.name
+  if (!name) return null
+  return (
+    <span className={cn('chip dose-fill', className)} style={doseVars(productDose(product))}>
+      {name}
+    </span>
+  )
+}
+
 /** Tarjeta del catálogo: la tarjeta entera abre la ficha; Agregar usa la primera variante con stock. */
 export function ProductCard({ product, eager }: { product: Product; eager?: boolean }) {
   const addToCart = useAddToCart()
@@ -57,15 +73,24 @@ export function ProductCard({ product, eager }: { product: Product; eager?: bool
   const href = `/producto/${product.slug}`
 
   return (
-    <article className="group relative flex flex-col">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-card">
-        <ProductImage src={product.images[0]} alt={product.name} eager={eager} />
+    <article className="group relative flex w-full flex-col">
+      <div
+        className={cn(
+          'relative aspect-[4/5] overflow-hidden rounded-tile',
+          soldOut && 'opacity-60 grayscale-[.6]',
+        )}
+      >
+        <ProductImage src={product.images[0]} alt={product.name} eager={eager} product={product} />
         <ProductBadges product={product} className="absolute left-3 top-3" />
-        <FavoriteButton product={product} className="absolute right-2 top-2 z-10" />
+        <GoalChip product={product} className="absolute bottom-3 left-3 shadow-sm" />
       </div>
+      <FavoriteButton product={product} className="absolute right-2 top-2 z-10" />
       <p className="mt-3 text-sm text-bosque/70">{product.brand}</p>
-      <h3 className="text-2xl leading-tight">
-        <Link to={href} className="after:absolute after:inset-0 group-hover:underline">
+      <h3 className="wide text-xl font-black leading-tight md:text-2xl">
+        <Link
+          to={href}
+          className="after:absolute after:inset-0 group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4"
+        >
           {product.name}
         </Link>
       </h3>
@@ -97,7 +122,7 @@ export function ProductCard({ product, eager }: { product: Product; eager?: bool
 
 export function ProductGrid({ products, eagerFirst }: { products: Product[]; eagerFirst?: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-6 lg:grid-cols-4">
       {products.map((p, i) => (
         <li key={p.id} className="flex">
           <ProductCard product={p} eager={eagerFirst && i < 4} />

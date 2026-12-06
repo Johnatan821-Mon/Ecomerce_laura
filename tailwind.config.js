@@ -13,7 +13,8 @@ export default {
         capsula: { DEFAULT: '#FFC83D', soft: '#FFF1C7' },
         alerta: { DEFAULT: '#B4321F', soft: '#FBE7E3' },
         whatsapp: { DEFAULT: '#128C4A', dark: '#0D6E3A' },
-        line: '#CFDDD3',
+        line: '#D9E3DC',
+        nube: '#F1F5F0',
       },
       fontFamily: {
         sans: ['Archivo', 'system-ui', 'sans-serif'],
@@ -31,16 +32,20 @@ export default {
         '5xl': ['3.75rem', '3.6rem'],
         '6xl': ['4.5rem', '4.2rem'],
       },
-      borderRadius: { card: '10px', label: '2px' },
+      // Jerarquía: panel (secciones de color) > tile (tarjeta de producto) > card (cajas del sistema) > label (etiqueta nutricional)
+      borderRadius: { panel: '28px', tile: '20px', card: '12px', label: '2px' },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'slide-in': { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
         'pop-in': { from: { transform: 'scale(.6)', opacity: '0' }, to: { transform: 'scale(1)', opacity: '1' } },
+        // El envase del hero entra desde abajo al cargar y cada vez que la persona cambia de producto.
+        'rise-in': { from: { transform: 'translateY(24px) rotate(-4deg)', opacity: '0' }, to: { transform: 'translateY(0) rotate(0)', opacity: '1' } },
       },
       animation: {
         'fade-in': 'fade-in .2s ease-out',
         'slide-in': 'slide-in .25s ease-out',
         'pop-in': 'pop-in .2s ease-out',
+        'rise-in': 'rise-in .5s cubic-bezier(.2,.8,.2,1) both',
       },
     },
   },

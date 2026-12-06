@@ -8,12 +8,10 @@ import { useAuth } from '@/store/auth'
 import type { Role } from '@/types'
 
 const as = (role: Role) =>
-  useAuth
-    .getState()
-    .setSession({
-      accessToken: 't',
-      user: { id: 'x', name: 'Persona de prueba', email: 'x@healthydose.test', role },
-    })
+  useAuth.getState().setSession({
+    accessToken: 't',
+    user: { id: 'x', name: 'Persona de prueba', email: 'x@healthydose.test', role },
+  })
 
 function renderAt(path: string) {
   return render(

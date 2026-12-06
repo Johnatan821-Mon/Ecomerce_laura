@@ -29,7 +29,7 @@ export function Modal({ open, onOpenChange, title, description, children, footer
             w,
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b-4 border-bosque p-5">
+          <div className="flex items-start justify-between gap-4 border-b border-line p-5">
             <div>
               <DialogPrimitive.Title className="text-2xl">{title}</DialogPrimitive.Title>
               {description ? (
@@ -80,7 +80,7 @@ export function Drawer({
             width === 'sm' ? 'w-[min(22rem,100vw)]' : 'w-[min(28rem,100vw)]',
           )}
         >
-          <div className="flex items-center justify-between border-b-4 border-bosque px-5 py-4">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <DialogPrimitive.Title className="text-2xl">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Close aria-label="Cerrar" className="rounded-full p-2 hover:bg-menta">
               <X className="h-5 w-5" />

@@ -198,9 +198,7 @@ export default function CheckoutPage() {
           )}
 
           <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className="condensed mb-3 border-b-4 border-bosque pb-2 text-3xl font-extrabold">
-              Quién recibe
-            </legend>
+            <legend className="mb-4 text-2xl font-black md:text-3xl">Quién recibe</legend>
             <Field label="Nombre y apellido" error={e.fullName?.message} className="sm:col-span-2">
               {(a) => <Input {...a} {...f.register('fullName')} autoComplete="name" />}
             </Field>
@@ -224,9 +222,7 @@ export default function CheckoutPage() {
           </fieldset>
 
           <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className="condensed mb-3 border-b-4 border-bosque pb-2 text-3xl font-extrabold">
-              Dónde lo enviamos
-            </legend>
+            <legend className="mb-4 text-2xl font-black md:text-3xl">Dónde lo enviamos</legend>
             <Field label="Departamento" error={e.department?.message}>
               {(a) => (
                 <NativeSelect {...a} {...f.register('department')} autoComplete="address-level1">

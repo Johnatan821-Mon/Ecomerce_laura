@@ -156,7 +156,7 @@ function OrderStatusPage({ codigo }: { codigo: string }) {
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[18rem_1fr]">
         <section aria-labelledby="estado">
-          <h2 id="estado" className="mb-4 border-b-4 border-bosque pb-2 text-3xl">
+          <h2 id="estado" className="mb-4 text-3xl">
             Qué sigue
           </h2>
           <OrderTimeline order={order} />

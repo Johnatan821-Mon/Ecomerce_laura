@@ -57,7 +57,7 @@ export default function CartPage() {
         </div>
       )}
       {t.lines.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-bosque bg-papel p-3 md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-papel/95 p-3 shadow-[0_-8px_24px_rgba(18,61,45,.08)] backdrop-blur md:hidden">
           <Button asChild size="lg" className="w-full">
             <Link to="/pedido">Continuar con el pedido</Link>
           </Button>

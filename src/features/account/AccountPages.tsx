@@ -30,7 +30,7 @@ import { addressSchema, passwordRule, phoneCO } from '@/utils/validation'
 const Title = ({ children }: { children: string }) => (
   <>
     <Seo title={children} noindex />
-    <h1 className="mb-6 border-b-4 border-bosque pb-3 text-4xl leading-none md:text-5xl">{children}</h1>
+    <h1 className="section-title mb-8">{children}</h1>
   </>
 )
 
@@ -96,10 +96,7 @@ export function OrdersPage() {
           {orders.data.map((o) => (
             <li key={o.code} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
               <div className="min-w-40 flex-1">
-                <Link
-                  to={`/mi-cuenta/pedidos/${o.code}`}
-                  className="condensed text-2xl font-extrabold hover:underline"
-                >
+                <Link to={`/mi-cuenta/pedidos/${o.code}`} className="text-xl font-black hover:underline">
                   {o.code}
                 </Link>
                 <p className="text-sm text-bosque/70">
@@ -215,7 +212,7 @@ export function OrderDetailPage() {
       <Link to="/mi-cuenta" className="link text-sm">
         Mis pedidos
       </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-b-4 border-bosque pb-3">
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-b border-line pb-4">
         <h1 className="text-4xl leading-none md:text-5xl">Pedido {o.code}</h1>
         <StatusBadge status={o.status} />
         <Button
@@ -388,7 +385,7 @@ export function AddressesPage() {
           <ul className="grid gap-4 md:grid-cols-2">
             {list.data.map((a) => (
               <li key={a.id} className="card p-5">
-                <p className="condensed text-2xl font-extrabold">{a.label}</p>
+                <p className="text-xl font-black">{a.label}</p>
                 <p className="mt-1">
                   {a.fullName} · {formatPhone(a.phone)}
                 </p>

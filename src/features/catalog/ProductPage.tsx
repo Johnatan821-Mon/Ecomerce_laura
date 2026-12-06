@@ -7,21 +7,22 @@ import { Seo } from '@/components/Seo'
 import { Button } from '@/components/ui/button'
 import { NutritionLabel, PriceTag, QuantityStepper } from '@/components/ui/commerce'
 import { PageLoader } from '@/components/ui/feedback'
-import { Modal, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/overlay'
+import { Modal } from '@/components/ui/overlay'
 import { WhatsAppIcon } from '@/components/WhatsAppFab'
 import { useAddToCart } from '@/features/cart/useAddToCart'
 import { useCategories, useGoals } from '@/hooks/queries'
 import { useCart } from '@/store/cart'
-import type { Variant } from '@/types'
+import type { Product, Variant } from '@/types'
 import { variantLabel } from '@/utils/catalog'
 import { cn } from '@/utils/cn'
 import { formatDate } from '@/utils/dates'
+import { doseVars, goalDose } from '@/utils/dose'
 import { productDescription, productJsonLd, productTitle } from '@/utils/seo'
 import { NotFound } from '../content/Pending'
 import { FavoriteButton, ProductBadges, ProductGrid } from './ProductCard'
 import { ProductImage } from './ProductImage'
 
-function Gallery({ images, name }: { images: string[]; name: string }) {
+function Gallery({ images, name, product }: { images: string[]; name: string; product: Product }) {
   const [i, setI] = useState(0)
   const [zoom, setZoom] = useState(false)
   const [origin, setOrigin] = useState('50% 50%')
@@ -32,7 +33,7 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
   }
   return (
     <div>
-      <div className="relative aspect-square overflow-hidden rounded-card">
+      <div className="relative aspect-square overflow-hidden rounded-panel">
         {src ? (
           <button
             type="button"
@@ -49,7 +50,7 @@ function Gallery({ images, name }: { images: string[]; name: string }) {
             />
           </button>
         ) : (
-          <ProductImage alt={name} />
+          <ProductImage alt={name} product={product} />
         )}
       </div>
       {images.length > 1 && (
@@ -115,6 +116,46 @@ function VariantPicker({
         })}
       </div>
     </fieldset>
+  )
+}
+
+/**
+ * Información completa a la vista, sin pestañas (Baymard desaconseja pestañas horizontales en la ficha) y con la
+ * tabla nutricional al lado: es lo que más revisa quien compra suplementos.
+ */
+function Details({ product: p }: { product: Product }) {
+  const sections = [
+    { id: 'descripcion', title: 'Descripción', body: p.description, list: p.benefits },
+    { id: 'uso', title: 'Modo de uso', body: p.usage },
+    { id: 'ingredientes', title: 'Ingredientes', body: p.ingredients },
+    { id: 'advertencias', title: 'Advertencias', body: p.warnings },
+  ]
+  const label = p.nutrition?.length ? <NutritionLabel serving={p.servingSize} rows={p.nutrition} /> : null
+  return (
+    <div className={cn('mt-16 grid gap-10', label && 'lg:grid-cols-[1fr_minmax(0,24rem)]')}>
+      <div className="space-y-10">
+        {sections.map((s) => (
+          <section key={s.id} aria-labelledby={`sec-${s.id}`}>
+            <h2 id={`sec-${s.id}`} className="text-2xl md:text-3xl">
+              {s.title}
+            </h2>
+            <p className="prose-width mt-3 whitespace-pre-line text-lg">{s.body}</p>
+            {s.list && s.list.length > 0 && (
+              <ul className="prose-width mt-3 list-disc space-y-1 pl-5 text-lg">
+                {s.list.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+      {label && (
+        <aside aria-label="Información nutricional" className="lg:sticky lg:top-24 lg:self-start">
+          {label}
+        </aside>
+      )}
+    </div>
   )
 }
 
@@ -185,22 +226,23 @@ export default function ProductPage() {
       </nav>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-2">
-        <div className="relative">
-          <Gallery images={p.images} name={p.name} />
+        <div className="relative lg:sticky lg:top-24 lg:self-start">
+          <Gallery images={p.images} name={p.name} product={p} />
           <ProductBadges product={p} className="absolute left-3 top-3" />
           <FavoriteButton product={p} className="absolute right-3 top-3" />
         </div>
 
         <div>
           <p className="text-bosque/70">{p.brand}</p>
-          <h1 className="text-5xl leading-none md:text-6xl">{p.name}</h1>
+          <h1 className="wide text-4xl font-black leading-none md:text-6xl">{p.name}</h1>
           {p.goalSlugs.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-2 text-sm">
               {p.goalSlugs.map((g) => (
                 <Link
                   key={g}
                   to={`/tienda?objetivo=${g}`}
-                  className="rounded-full bg-menta px-3 py-1 font-semibold hover:bg-menta-dark"
+                  style={doseVars(goalDose(g))}
+                  className="chip dose-fill hover:underline"
                 >
                   {goals.data?.find((x) => x.slug === g)?.name ?? g}
                 </Link>
@@ -241,7 +283,7 @@ export default function ProductPage() {
             <p className="mt-2 text-sm">Ya tienes en el carrito todas las unidades disponibles.</p>
           )}
 
-          <div className="mt-6 flex items-start gap-3 border-y-2 border-bosque py-3">
+          <div className="mt-6 flex items-start gap-3 rounded-tile bg-nube p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <div className="text-sm">
               {p.invima ? (
@@ -255,46 +297,19 @@ export default function ProductPage() {
               <p className="mt-1 text-bosque/70">Código {variant.sku}</p>
             </div>
           </div>
-
-          <Tabs defaultValue="descripcion" className="mt-8">
-            <TabsList>
-              <TabsTrigger value="descripcion">Descripción</TabsTrigger>
-              <TabsTrigger value="uso">Modo de uso</TabsTrigger>
-              <TabsTrigger value="ingredientes">Ingredientes</TabsTrigger>
-              <TabsTrigger value="advertencias">Advertencias</TabsTrigger>
-            </TabsList>
-            <TabsContent value="descripcion" className="prose-width space-y-3 py-5">
-              <p className="whitespace-pre-line">{p.description}</p>
-              {p.benefits.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5">
-                  {p.benefits.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-              )}
-            </TabsContent>
-            <TabsContent value="uso" className="prose-width whitespace-pre-line py-5">
-              {p.usage}
-            </TabsContent>
-            <TabsContent value="ingredientes" className="space-y-5 py-5">
-              <p className="prose-width whitespace-pre-line">{p.ingredients}</p>
-              {p.nutrition?.length ? <NutritionLabel serving={p.servingSize} rows={p.nutrition} /> : null}
-            </TabsContent>
-            <TabsContent value="advertencias" className="prose-width whitespace-pre-line py-5">
-              {p.warnings}
-            </TabsContent>
-          </Tabs>
         </div>
       </div>
 
+      <Details product={p} />
+
       {!!reviews.data?.length && (
         <section className="mt-16" aria-labelledby="resenas">
-          <h2 id="resenas" className="border-b-4 border-bosque pb-3 text-3xl">
+          <h2 id="resenas" className="section-title">
             Reseñas de compradores
           </h2>
-          <ul className="mt-6 grid gap-6 md:grid-cols-2">
+          <ul className="mt-8 grid gap-4 md:grid-cols-2">
             {reviews.data.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className="rounded-tile bg-nube p-5">
                 <p className="flex gap-0.5" aria-label={`${r.rating} de 5 estrellas`}>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Star
@@ -316,7 +331,7 @@ export default function ProductPage() {
 
       {p.related.length > 0 && (
         <section className="mt-16" aria-labelledby="relacionados">
-          <h2 id="relacionados" className="mb-6 border-b-4 border-bosque pb-3 text-3xl">
+          <h2 id="relacionados" className="section-title mb-8">
             También te puede servir
           </h2>
           <ProductGrid products={p.related} />
@@ -325,7 +340,7 @@ export default function ProductPage() {
 
       {/* Móvil: el botón de pedido queda fijo abajo (plan §6). */}
       {!soldOut && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t-2 border-bosque bg-papel p-3 md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-line bg-papel/95 p-3 shadow-[0_-8px_24px_rgba(18,61,45,.08)] backdrop-blur md:hidden">
           <QuantityStepper size="sm" value={quantity} onChange={setQty} max={Math.max(1, available)} />
           <Button
             className="flex-1"

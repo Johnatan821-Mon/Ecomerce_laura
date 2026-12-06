@@ -9,12 +9,13 @@
   body {
     @apply bg-papel font-sans text-bosque antialiased;
   }
-  /* Titulares condensados y pesados, como el panel de una etiqueta de suplemento */
+  /* Titulares en ancho normal y peso negro; los nombres de producto van en ancho expandido (.wide). */
   h1,
   h2,
   h3 {
-    @apply font-extrabold tracking-tight;
-    font-stretch: 72%;
+    @apply font-extrabold;
+    letter-spacing: -0.02em;
+    font-stretch: 100%;
   }
   :focus-visible {
     @apply outline-none ring-2 ring-cobalto ring-offset-2 ring-offset-papel;
@@ -32,13 +33,48 @@
     font-stretch: 72%;
   }
   .wide {
-    font-stretch: 112%;
+    font-stretch: 118%;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- Color por objetivo (utils/dose.ts define --dose y --dose-ink) ---------- */
+  .dose-fill {
+    background-color: var(--dose, #dcefe2);
+    color: var(--dose-ink, #123d2d);
+  }
+  .dose-soft {
+    background-color: #f1f5f0;
+    background-color: color-mix(in oklab, var(--dose, #dcefe2) 16%, white);
+  }
+  /* Halo detrás del envase: el color del producto concentrado al centro, casi blanco en los bordes. */
+  .dose-halo {
+    background-color: #f1f5f0;
+    background-image: radial-gradient(
+      circle at 50% 46%,
+      color-mix(in oklab, var(--dose, #dcefe2) 62%, white) 0,
+      color-mix(in oklab, var(--dose, #dcefe2) 22%, white) 58%,
+      color-mix(in oklab, var(--dose, #dcefe2) 10%, white) 100%
+    );
+  }
+  .dose-dot {
+    @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full;
+    background-color: var(--dose, #dcefe2);
+    box-shadow: 0 0 0 1.5px rgb(18 61 45 / 0.25);
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold;
+  }
+  .section-title {
+    @apply text-3xl font-black leading-none md:text-5xl;
   }
   .num {
     font-variant-numeric: tabular-nums;
   }
   .card {
     @apply rounded-card border border-line bg-white;
+  }
+  .panel {
+    @apply rounded-panel;
   }
   .label {
     @apply mb-1.5 block text-sm font-semibold text-bosque;
@@ -53,7 +89,7 @@
     @apply font-semibold text-cobalto underline underline-offset-4 hover:text-cobalto-dark;
   }
   .page-title {
-    @apply text-3xl leading-tight md:text-4xl;
+    @apply text-4xl font-black leading-none md:text-5xl;
   }
   .prose-width {
     @apply max-w-[68ch];

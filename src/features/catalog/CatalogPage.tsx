@@ -19,15 +19,16 @@ import {
   type SortKey,
 } from '@/utils/catalog'
 import { cn } from '@/utils/cn'
+import { categoryDose, doseVars, goalDose } from '@/utils/dose'
 import { formatCOP } from '@/utils/format'
 import { NotFound } from '../content/Pending'
 import { ProductGrid } from './ProductCard'
 
 function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="border-t-2 border-bosque py-4">
+    <fieldset className="border-t border-line py-4">
       <legend className="sr-only">{title}</legend>
-      <p className="condensed mb-2 text-xl font-extrabold" aria-hidden>
+      <p className="mb-2 text-lg font-black" aria-hidden>
         {title}
       </p>
       {children}
@@ -102,11 +103,13 @@ function Filters({
                 type="button"
                 aria-pressed={on}
                 onClick={() => update({ objetivo: on ? undefined : g.slug })}
+                style={doseVars(goalDose(g.slug))}
                 className={cn(
-                  'rounded-full border-2 px-3 py-1 text-sm font-semibold',
-                  on ? 'border-bosque bg-bosque text-white' : 'border-line hover:border-bosque',
+                  'flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-sm font-semibold',
+                  on ? 'dose-fill border-transparent' : 'border-line hover:border-bosque',
                 )}
               >
+                {!on && <span className="dose-dot" aria-hidden />}
                 {g.name}
               </button>
             )
@@ -271,7 +274,9 @@ export default function CatalogPage() {
     ...(params.q ? [{ label: `“${params.q}”`, clear: { q: '' } }] : []),
   ]
   const clearAll = () => setSp(new URLSearchParams())
-  const title = category?.name ?? (params.q ? 'Resultados de búsqueda' : 'Tienda')
+  const title = category?.name ?? goal?.name ?? (params.q ? 'Resultados de búsqueda' : 'Tienda')
+  // El encabezado toma el color del objetivo elegido o, si no hay, el de la categoría.
+  const headerDose = goal ? goalDose(goal.slug) : category ? categoryDose(category.slug) : null
   const data = list.data
   const pages = data ? Math.ceil(data.total / data.pageSize) : 0
   const base = categoria ? `/tienda/${categoria}` : '/tienda'
@@ -306,7 +311,14 @@ export default function CatalogPage() {
         )}
         {category && ` / ${category.name}`}
       </nav>
-      <h1 className="mt-2 text-5xl leading-none md:text-6xl">{title}</h1>
+      {headerDose ? (
+        <div className="panel dose-fill mt-3 px-6 py-8 md:px-10 md:py-12" style={doseVars(headerDose)}>
+          <h1 className="wide text-4xl font-black leading-none md:text-6xl">{title}</h1>
+          {goal && category && <p className="mt-2 text-lg font-semibold">Objetivo: {goal.name}</p>}
+        </div>
+      ) : (
+        <h1 className="mt-2 text-5xl leading-none md:text-6xl">{title}</h1>
+      )}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[16rem_1fr]">
         <aside aria-label="Filtros" className="hidden lg:block">
