@@ -1,7 +1,8 @@
 """Genera el logo sin fondo, los favicons y los iconos de la PWA a partir del logo del cliente.
 
 Uso (Pillow + numpy), desde frontend/:  python scripts/generar-iconos.py [ruta del logo]
-Sin argumento lee ../assets/logo_healthy.jfif (assets/ está en la raíz del repo y en .gitignore).
+Sin argumento lee ../assets/logo_healthy.jfif y, si no está (assets/ está en .gitignore), la copia
+versionada en ../docs/marca/logo_healthy.jfif.
 
 El original es un JPG 2048x2048 con fondo rosa liso (#FBE2E4). Se quita el fondo des-mezclando
 ese color (los bordes suaves conservan su transparencia) y se arma un monograma con la silueta y
@@ -96,6 +97,7 @@ def main(src: Path) -> None:
     ajustar(logo, 144).save(brand / 'logo.png', optimize=True)
     blanco(ajustar(logo, 144)).save(brand / 'logo-claro.png', optimize=True)
     # Originales sin fondo a resolución completa: fuera de public/ para no publicarlos.
+    ASSETS.mkdir(exist_ok=True)
     logo.save(ASSETS / 'logo_healthy_sin_fondo.png', optimize=True)
     marca.save(ASSETS / 'monograma_healthy.png', optimize=True)
 
@@ -124,4 +126,6 @@ def main(src: Path) -> None:
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else ASSETS / 'logo_healthy.jfif'))
+    local = ASSETS / 'logo_healthy.jfif'
+    versionado = ROOT.parent / 'docs' / 'marca' / 'logo_healthy.jfif'
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else local if local.exists() else versionado)
