@@ -1,0 +1,405 @@
+// Esquema de la tienda Healthy Dose. Prisma 7 · PostgreSQL.
+// Convenciones (las del backend del hotel Camino Verde):
+//  - ids UUID v7; fechas con zona horaria (timestamptz); dinero en pesos enteros (COP, sin decimales).
+//  - tablas en snake_case plural con @@map; columnas en camelCase.
+//  - el pedido guarda una copia de lo que se vendió (nombre, presentación, precio, dirección): editar o
+//    borrar un producto no cambia pedidos pasados.
+//  - restricciones que Prisma no expresa (stock no negativo) van como SQL en la migración inicial.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENTE
+  ADMIN
+  VENDEDOR
+}
+
+enum ProductTag {
+  NUEVO
+  MAS_VENDIDO
+  OFERTA
+}
+
+enum OrderStatus {
+  ENVIADO_WHATSAPP
+  CONFIRMADO
+  PAGADO
+  EN_PREPARACION
+  DESPACHADO
+  ENTREGADO
+  CANCELADO
+  VENCIDO
+}
+
+enum OrderSource {
+  WEB
+  MANUAL
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+/* ---------- Usuarios y sesión ---------- */
+
+model User {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  /// En minúsculas. Es el usuario de ingreso.
+  email            String    @unique
+  name             String
+  phone            String?
+  role             Role      @default(CLIENTE)
+  passwordHash     String
+  active           Boolean   @default(true)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime? @db.Timestamptz(6)
+  lastLoginAt      DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  refreshTokens RefreshToken[]
+  resetTokens   PasswordResetToken[]
+  addresses     Address[]
+  cartItems     CartItem[]
+  orders        Order[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  /// Familia de rotación: si se reutiliza un token ya rotado se revoca toda la familia.
+  familyId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/* ---------- Catálogo ---------- */
+
+model Category {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  name           String
+  slug           String  @unique
+  image          String?
+  order          Int     @default(0)
+  /// Los productos de esta categoría no se activan sin registro INVIMA.
+  requiresInvima Boolean @default(false)
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Goal {
+  id    String @id @default(uuid(7)) @db.Uuid
+  name  String
+  slug  String @unique
+  order Int    @default(0)
+
+  products ProductGoal[]
+
+  @@map("goals")
+}
+
+model Product {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  slug           String       @unique
+  name           String
+  brand          String
+  categoryId     String       @db.Uuid
+  description    String       @default("")
+  benefits       String[]
+  usage          String       @default("")
+  ingredients    String       @default("")
+  warnings       String       @default("")
+  invima         String?
+  legend         String?
+  servingSize    String?
+  /// Filas de la tabla nutricional: [{ label, amount, dailyValue?, indent? }].
+  nutrition      Json?
+  images         String[]
+  tags           ProductTag[]
+  active         Boolean      @default(true)
+  featured       Boolean      @default(false)
+  soldCount      Int          @default(0)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+
+  category Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  goals    ProductGoal[]
+  variants Variant[]
+  reviews  Review[]
+
+  @@index([categoryId])
+  @@index([active])
+  @@map("products")
+}
+
+/// El orden importa: el primer objetivo le da el color al producto en la tienda.
+model ProductGoal {
+  productId String @db.Uuid
+  goalId    String @db.Uuid
+  position  Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  goal    Goal    @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@id([productId, goalId])
+  @@index([goalId])
+  @@map("product_goals")
+}
+
+model Variant {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  productId     String  @db.Uuid
+  sku           String  @unique
+  flavor        String?
+  size          String
+  price         Int
+  /// Solo si el producto se vendió de verdad a ese precio.
+  previousPrice Int?
+  stock         Int     @default(0)
+  weightGrams   Int     @default(0)
+  position      Int     @default(0)
+
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lots      Lot[]
+  cartItems CartItem[]
+
+  @@index([productId])
+  @@map("variants")
+}
+
+model Lot {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  variantId String   @db.Uuid
+  code      String
+  expiresAt DateTime @db.Timestamptz(6)
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, code])
+  @@map("lots")
+}
+
+/// Historial de inventario. Guarda nombres como texto para que sobreviva a cambios del catálogo.
+model StockMovement {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  variantId    String   @db.Uuid
+  productName  String
+  variantLabel String
+  delta        Int
+  reason       String
+  lotCode      String?
+  by           String
+  at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([variantId])
+  @@index([at])
+  @@map("stock_movements")
+}
+
+/* ---------- Pedidos ---------- */
+
+model Order {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  /// Consecutivo del código HD-00001. Sale de la secuencia de esta columna.
+  number         Int         @unique @default(autoincrement())
+  code           String      @unique
+  status         OrderStatus @default(ENVIADO_WHATSAPP)
+  source         OrderSource @default(WEB)
+  userId         String?     @db.Uuid
+  subtotal       Int
+  shipping       Int
+  discount       Int         @default(0)
+  total          Int
+  couponCode     String?
+  /// Copia de la dirección de envío al momento del pedido.
+  address        Json
+  /// Celular del pedido solo con dígitos (seguimiento sin cuenta y clientes sin cuenta).
+  phone          String
+  paymentMethod  String?
+  carrier        String?
+  trackingNumber String?
+  internalNote   String?
+  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
+  /// Si sigue en ENVIADO_WHATSAPP después de esta fecha, queda VENCIDO y libera el stock.
+  expiresAt      DateTime    @db.Timestamptz(6)
+
+  user   User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lines  OrderLine[]
+  events OrderEvent[]
+
+  @@index([status, expiresAt])
+  @@index([userId])
+  @@index([phone])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderLine {
+  id           String @id @default(uuid(7)) @db.Uuid
+  orderId      String @db.Uuid
+  productId    String @db.Uuid
+  variantId    String @db.Uuid
+  slug         String
+  name         String
+  variantLabel String
+  quantity     Int
+  unitPrice    Int
+  position     Int    @default(0)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_lines")
+}
+
+model OrderEvent {
+  id      String      @id @default(uuid(7)) @db.Uuid
+  orderId String      @db.Uuid
+  status  OrderStatus
+  by      String
+  note    String?
+  at      DateTime    @default(now()) @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_events")
+}
+
+/* ---------- Cuenta del cliente ---------- */
+
+model Address {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  userId       String   @db.Uuid
+  label        String
+  fullName     String
+  phone        String
+  email        String?
+  document     String?
+  department   String
+  city         String
+  address      String
+  neighborhood String?
+  notes        String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model CartItem {
+  userId    String @db.Uuid
+  variantId String @db.Uuid
+  quantity  Int
+  position  Int    @default(0)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, variantId])
+  @@map("cart_items")
+}
+
+model Review {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  productId   String   @db.Uuid
+  productName String
+  orderCode   String
+  userId      String?  @db.Uuid
+  /// Solo el primer nombre del cliente.
+  name        String
+  city        String
+  rating      Int
+  text        String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([orderCode, productId])
+  @@index([productId])
+  @@map("reviews")
+}
+
+/* ---------- Tienda ---------- */
+
+model ShippingZone {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  department String
+  /// Vacío = tarifa para todo el departamento.
+  city       String?
+  price      Int
+  days       String
+
+  @@index([department])
+  @@map("shipping_zones")
+}
+
+model Coupon {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  code      String     @unique
+  type      CouponType
+  value     Int
+  startsAt  DateTime   @db.Timestamptz(6)
+  endsAt    DateTime   @db.Timestamptz(6)
+  /// 0 = sin límite.
+  maxUses   Int        @default(0)
+  uses      Int        @default(0)
+  minAmount Int        @default(0)
+  active    Boolean    @default(true)
+
+  @@map("coupons")
+}
+
+/// Configuración que el panel edita como un solo documento: `settings` (Settings) y `content` (SiteContent).
+model StoreConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("store_config")
+}

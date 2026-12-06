@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.data/
+src/generated/
+coverage/
+*.tsbuildinfo
+
+# Env: solo se versiona la plantilla
+.env
+.env.*
+!.env.example
+
+# Logs locales
+*.log
