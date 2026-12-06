@@ -75,8 +75,9 @@ httpOnly `hd_refresh` (ruta `/api/auth`, SameSite=Strict) y rota en cada uso. Lo
 
 ## Pendiente (no se inventa: depende del cliente o de una decisión)
 
-- **Correo transaccional**: la recuperación de contraseña guarda el token, pero todavía no lo envía. En
-  modo demo queda en el registro del servidor. Falta además la pantalla "restablecer" en el frontend.
+- **Correo transaccional**: la recuperación de contraseña guarda el token, pero todavía no lo envía. El
+  enlace que hay que mandar es `<sitio>/restablecer#token=<token>` (la pantalla ya existe en el frontend).
+  En modo demo el enlace completo queda en el registro del servidor. Falta elegir el proveedor de correo.
 - **Fotos**: llegan en base64 dentro del JSON (límite `JSON_BODY_LIMIT_MB`). Para producción conviene un
   almacenamiento de archivos; el hotel usa Cloudflare R2.
 - **`soldCount`**: el orden "Más vendidos" usa el valor sembrado y no se recalcula con las ventas, igual que

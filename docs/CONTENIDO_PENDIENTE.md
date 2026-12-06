@@ -19,6 +19,8 @@ tanto se muestra un marcador claro, nunca un dato inventado.
 | Banner del inicio, promoción vigente y preguntas frecuentes | Panel › Contenido | Textos de ejemplo |
 | Logo, paleta final y fotografía | `frontend/src/components/brand.tsx`, `frontend/tailwind.config.js` | Cápsula provisional |
 | Dominio y hosting | `docs/DESPLIEGUE.md` | Por definir |
+| Proveedor de correo (enlaces para recuperar contraseña) | `backend/` (pendiente de integrar) | Sin correo: en modo demo el enlace queda en el registro del servidor |
+| Almacenamiento de fotos de producto | `backend/` (pendiente de integrar) | Las fotos se guardan dentro de la base |
 
 ## Revisión regulatoria antes de publicar (plan §7)
 
