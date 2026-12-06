@@ -1,7 +1,8 @@
-# Despliegue — frontend Healthy Dose
+# Despliegue — Healthy Dose
 
-El frontend es un sitio estático (`dist/`) que se sirve con Nginx en un VPS, como pide el plan (§5, fase 6).
-Las fichas de producto salen prerenderizadas para SEO; el resto es una SPA.
+En un VPS: Nginx sirve el frontend estático (`frontend/dist/`) y reenvía `/api/` a la API (`backend/`), que
+corre en el mismo equipo en el puerto 3100 con PostgreSQL. Las fichas de producto salen prerenderizadas para
+SEO; el resto es una SPA. La API se publica primero, porque el prerender lee los productos de ella.
 
 ## 1. Variables de entorno
 
@@ -26,7 +27,7 @@ Requiere Node 24 (el prerender ejecuta TypeScript nativo).
 cd frontend
 npm ci
 VITE_USE_MOCKS=false VITE_API_URL=/api VITE_SITE_URL=https://tienda.example.co \
-PRERENDER_API_URL=https://api.tienda.example.co/api npm run build
+PRERENDER_API_URL=https://tienda.example.co/api npm run build
 ```
 
 `npm run build` hace typecheck, `vite build` y el prerender: `dist/producto/<slug>/index.html`,
@@ -41,8 +42,8 @@ productos esperado.
 2. Copiar `deploy/nginx.conf` a `/etc/nginx/sites-available/healthydose`, cambiar `server_name`,
    enlazarlo en `sites-enabled`, `sudo nginx -t` y `sudo systemctl reload nginx`.
 3. HTTPS con `sudo certbot --nginx -d tienda.example.co`.
-4. Si el backend corre en el mismo VPS, descomentar el bloque `location /api/` y compilar con
-   `VITE_API_URL=/api` (sin CORS).
+4. El bloque `location /api/` reenvía a la API en `127.0.0.1:3100` (ver §6). Si la API va en otro servidor,
+   cambiar `proxy_pass` o quitar el bloque y compilar con la URL completa en `VITE_API_URL`.
 
 Lo importante de la configuración:
 
@@ -50,6 +51,7 @@ Lo importante de la configuración:
 - `/assets/` con caché de un año (los nombres llevan hash); `index.html` con `no-cache` para que cada
   despliegue se vea de inmediato.
 - gzip y cabeceras básicas de seguridad.
+- `client_max_body_size 16m` en `/api/`: las fotos de producto llegan en base64 dentro del JSON.
 
 ## 4. Comprobaciones después de publicar
 
@@ -84,8 +86,64 @@ sitio publicado con el backend real.
 ## 5. Volver a una versión anterior
 
 Guardar cada `dist/` con fecha (`/var/www/healthydose/releases/2026-12-05/`) y apuntar `root` a un enlace
-`current`; para revertir, se cambia el enlace y se recarga Nginx.
+`current`; para revertir, se cambia el enlace y se recarga Nginx. En la API, volver al commit anterior y
+compilar de nuevo; las migraciones de Prisma no se deshacen solas, así que un cambio de base se revisa antes.
+
+## 6. API (backend/)
+
+Requiere Node 24 y PostgreSQL 16 o superior (del VPS o administrado). La API valida su configuración al
+arrancar y se niega a correr en producción con valores inseguros.
+
+| Variable | Producción |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `PORT` | `3100` (el de `deploy/nginx.conf`) |
+| `DATABASE_URL` | `postgresql://usuario:clave@localhost:5432/healthydose` |
+| `JWT_ACCESS_SECRET` | 32 caracteres aleatorios o más (`openssl rand -base64 48`) |
+| `COOKIE_SECURE` | `true` (obligatorio) |
+| `CORS_ORIGINS` | `https://tienda.example.co` (https y sin comodines; también se usa para validar el origen al renovar la sesión) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Primer administrador. Se crea solo si no hay ninguno; después se puede borrar la contraseña del entorno |
+| `SEED_DEMO_DATA` | `false`. Con `true` crea usuarios de ejemplo con contraseña conocida y exige `DEMO_MODE=true` |
+| `DEMO_MODE` | `false` en la tienda real |
+
+El resto (`JWT_ACCESS_TTL_SECONDS`, `REFRESH_TTL_DAYS`, `LOGIN_RATE_LIMIT_PER_MIN`, `JSON_BODY_LIMIT_MB`,
+`DB_POOL_MAX`) tiene valores por defecto razonables; están en `backend/.env.example`.
+
+```bash
+cd backend
+npm ci
+npm run build          # genera el cliente de Prisma y compila a dist/
+npm run start:prod     # aplica las migraciones pendientes y arranca
+```
+
+Para que arranque con el equipo y se reinicie si se cae, un servicio de systemd
+(`/etc/systemd/system/healthydose-api.service`):
+
+```ini
+[Unit]
+Description=Healthy Dose API
+After=network.target postgresql.service
+
+[Service]
+WorkingDirectory=/srv/healthydose/backend
+EnvironmentFile=/etc/healthydose/api.env
+ExecStart=/usr/bin/npm run start:prod
+Restart=on-failure
+User=healthydose
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`sudo systemctl enable --now healthydose-api`. Comprobaciones: `curl http://127.0.0.1:3100/health/ready`
+responde 200 (la base contesta) y `curl https://tienda.example.co/api/settings` devuelve la configuración.
+
+Después, compilar el frontend con `PRERENDER_API_URL=https://tienda.example.co/api` para que las fichas
+prerenderizadas salgan de los productos reales.
+
+Respaldos: `pg_dump` diario de la base (pedidos, clientes e inventario solo viven ahí).
 
 ## Pendiente del cliente
 
-Dominio, VPS y backend real están por definir (ver `docs/CONTENIDO_PENDIENTE.md`).
+Dominio, VPS, correo para recuperar contraseñas y almacenamiento de fotos están por definir (ver
+`docs/CONTENIDO_PENDIENTE.md` y `backend/README.md`).

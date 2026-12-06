@@ -40,7 +40,7 @@ const schema = z.object({
   SEED_DEMO_DATA: bool,
   SEED_DEMO_PASSWORD: z.string().default(''),
 
-  /** Sin correo configurado: el enlace de recuperación se devuelve en la respuesta para poder probar el flujo. */
+  /** Sin correo configurado: el token de recuperación se escribe en el registro del servidor para poder probar el flujo. */
   DEMO_MODE: bool,
 });
 

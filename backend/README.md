@@ -1,68 +1,84 @@
-# Healthy Dose — backend
+# Healthy Dose — API
 
-Todavía no hay código: falta elegir el stack. El equipo ya hizo el backend del hotel Camino Verde con
-Spring Boot 3 + PostgreSQL, y es la referencia natural si se quiere reutilizar esa configuración.
+NestJS 12 + Prisma 7 + PostgreSQL. Es la misma configuración del backend del hotel Camino Verde: sesión,
+guards, validación con zod, PostgreSQL embebido para desarrollo y pruebas, y despliegue.
 
-Mientras tanto el frontend funciona con un backend simulado (MSW). Ese backend simulado **es el contrato**:
-el backend real debe responder las mismas rutas con las mismas formas de datos para que el frontend no cambie.
+Cumple el mismo contrato que el backend simulado del frontend (`frontend/src/mocks`): mismas rutas, mismas
+formas de respuesta y mismos mensajes. Por eso el frontend funciona igual con `VITE_USE_MOCKS=false`.
 
-- Rutas y reglas: `frontend/src/mocks/handlers/` (`public.ts`, `account.ts`, `admin.ts`).
-- Tipos de cada respuesta: `frontend/src/types/index.ts`.
-- Validaciones de formularios (las mismas que debe repetir el servidor): `frontend/src/utils/validation.ts`.
-- Datos de ejemplo para sembrar la base: `frontend/src/mocks/data.ts`.
-- Pruebas del flujo que el backend real debe pasar igual: `frontend/src/mocks/*.test.ts`.
+## Empezar (desarrollo)
 
-## Rutas (prefijo `/api`)
+Requiere Node 24. No necesita Docker ni instalar PostgreSQL.
 
-Autenticación: `Authorization: Bearer <accessToken>`; el refresh viaja en cookie (`POST /auth/refresh`).
-Errores: `{ "message": "..." }` con el código HTTP correspondiente.
+```bash
+cd backend
+npm install
+cp .env.example .env.local
+npm run db:dev        # terminal 1: PostgreSQL local en el puerto 54330 (Ctrl+C para detenerlo)
+npm run db:migrate    # aplica las migraciones a la base local
+npm run start:dev     # terminal 2: API en http://localhost:3100
+```
 
-**Públicas**
+Al arrancar, la API crea la configuración provisional de la tienda. Con `SEED_DEMO_DATA=true` (valor de
+`.env.example`) también siembra los datos de ejemplo del frontend: 31 productos, 24 pedidos y los usuarios
+`admin@`, `vendedor@` y `cliente@healthydose.test`, con la contraseña de `SEED_DEMO_PASSWORD`.
 
-| Método | Ruta |
+Para usar la tienda contra esta API:
+
+```bash
+cd frontend
+VITE_USE_MOCKS=false npm run dev   # Vite reenvía /api a http://localhost:3100
+```
+
+## Comandos
+
+| Comando | Qué hace |
 | --- | --- |
-| GET | `/settings`, `/categories`, `/goals`, `/shipping-zones`, `/content`, `/content/legal/:slug`, `/reviews` |
-| GET | `/products`, `/products/:slug` |
-| POST | `/products/lookup` (revalida precio y stock del carrito) |
-| POST | `/coupons/validate` |
-| POST | `/orders` (crea el pedido con código `HD-xxxxx` en estado `ENVIADO_WHATSAPP`), `/orders/track` |
-| POST | `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/refresh`, `/auth/logout` |
+| `npm run start:dev` | API con recarga al guardar (lee `.env.local`) |
+| `npm run db:dev` | PostgreSQL embebido para desarrollo (`.data/pg`) |
+| `npm run db:migrate` | Crea y aplica una migración nueva tras cambiar `prisma/schema.prisma` |
+| `npm test` | Pruebas e2e: levantan su propio PostgreSQL desechable y aplican las migraciones reales |
+| `npm run typecheck` / `npm run lint` | TypeScript / oxlint |
+| `npm run build` / `npm run start:prod` | Compilar / migrar y arrancar en producción |
 
-**Cliente con sesión**
+## Rutas (prefijo `/api`; salud en `/health` y `/health/ready`)
 
-| Método | Ruta |
-| --- | --- |
-| GET | `/me/orders`, `/me/orders/:code` |
-| GET, POST | `/me/addresses` |
-| PUT, DELETE | `/me/addresses/:id` |
-| PUT | `/me`, `/me/password` |
-| GET, PUT | `/me/cart` |
-| GET, POST | `/me/reviews` |
+Autenticación: `Authorization: Bearer <accessToken>` (15 min). El refresh token viaja solo en la cookie
+httpOnly `hd_refresh` (ruta `/api/auth`, SameSite=Strict) y rota en cada uso. Los errores llegan como
+`{ "message": "..." }` con el código HTTP del contrato. El 409 de pedidos lleva `{ code, message, lines }`.
 
-**Panel** (roles `ADMIN` y `VENDEDOR`; algunas solo `ADMIN`)
+| Grupo | Rutas | Quién |
+| --- | --- | --- |
+| Catálogo | `GET /products`, `/products/:slug`, `/categories`, `/goals`; `POST /products/lookup` | Público |
+| Tienda | `GET /settings`, `/content`, `/content/legal/:slug`, `/shipping-zones`, `/reviews` | Público |
+| Pedidos | `POST /orders`, `/orders/track`, `/coupons/validate` | Público (con sesión, el pedido queda en la cuenta) |
+| Sesión | `POST /auth/login`, `/register`, `/refresh`, `/logout`, `/forgot-password`, `/reset-password` | Público |
+| Cuenta | `/me` (perfil, contraseña), `/me/orders`, `/me/addresses`, `/me/cart`, `/me/reviews` | Cliente con sesión |
+| Panel | `/admin/dashboard`, `orders`, `inventory`, `customers`, `content` (lectura) | ADMIN y VENDEDOR |
+| Panel | `/admin/products` (escritura), `categories`, `goals`, `shipping-zones`, `coupons`, `settings`, `users` | Solo ADMIN |
 
-| Método | Ruta |
-| --- | --- |
-| GET | `/admin/dashboard` |
-| GET, POST | `/admin/orders` (POST: pedido manual) |
-| GET, PATCH | `/admin/orders/:code` (PATCH: cambio de estado) |
-| GET, POST | `/admin/products` |
-| PUT | `/admin/products/:id` |
-| GET | `/admin/inventory`, `/admin/inventory/movements` |
-| POST | `/admin/inventory/adjust` |
-| PUT | `/admin/categories`, `/admin/goals`, `/admin/shipping-zones`, `/admin/settings` |
-| GET | `/admin/customers` |
-| PATCH | `/admin/customers/:id` |
-| GET, PUT | `/admin/content`, `/admin/coupons` |
-| GET, POST | `/admin/users` |
-| PATCH | `/admin/users/:id` |
+## Reglas que garantiza el servidor
 
-## Reglas que el servidor no puede delegar al frontend
+- **Sin sobreventa.** El pedido revalida precio y stock contra la base y reserva con un UPDATE condicionado
+  dentro de la transacción. Además, una restricción CHECK impide stock negativo. La prueba
+  `orders.e2e-spec.ts` lanza pedidos simultáneos por la última unidad.
+- **Precios y totales del servidor**: envío por ciudad o departamento, envío gratis y cupón con uso atómico.
+  Son las mismas funciones que usa el frontend (`src/domain/`, copiadas de `frontend/src/utils`; si cambian
+  allá, cambian aquí).
+- **Reserva y vencimiento.** Un pedido en `ENVIADO_WHATSAPP` reserva el stock durante `reserveHours`. Al
+  vencer pasa a `VENCIDO` y devuelve las unidades una sola vez; se revisa al leer pedidos y cada 5 minutos.
+- **Flujo de estados** de `src/domain/orders.ts`: pagar exige forma de pago y despachar exige transportadora
+  y guía. Si dos personas cambian el mismo pedido a la vez, la segunda recibe 409.
+- **Inventario con historial**: cada reserva, devolución, entrada con lote o ajuste queda en
+  `stock_movements`, con quién y por qué. Al vender se consume primero el lote que vence antes.
+- **Roles del plan §4.7.** Desactivar a un cliente o a un usuario del panel cierra sus sesiones.
 
-- Volver a calcular precios, descuentos, envío y stock al crear el pedido; nunca confiar en los del cliente.
-- Un pedido que sigue en `ENVIADO_WHATSAPP` después de `expiresAt` pasa a `VENCIDO` y libera el stock.
-- Las transiciones de estado válidas están en `frontend/src/utils/orders.ts` (`canMoveTo`).
-- Cada movimiento de inventario queda registrado (`/admin/inventory/movements`).
+## Pendiente (no se inventa: depende del cliente o de una decisión)
 
-Los valores de negocio (tarifas, tiempos de vencimiento, textos legales) siguen pendientes del cliente:
-ver `docs/CONTENIDO_PENDIENTE.md`.
+- **Correo transaccional**: la recuperación de contraseña guarda el token, pero todavía no lo envía. En
+  modo demo queda en el registro del servidor. Falta además la pantalla "restablecer" en el frontend.
+- **Fotos**: llegan en base64 dentro del JSON (límite `JSON_BODY_LIMIT_MB`). Para producción conviene un
+  almacenamiento de archivos; el hotel usa Cloudflare R2.
+- **`soldCount`**: el orden "Más vendidos" usa el valor sembrado y no se recalcula con las ventas, igual que
+  en el backend simulado. Hay que definir si cuenta desde que el pedido se confirma o desde que se entrega.
+- Tarifas, textos legales, tiempos de reserva y datos de la tienda: `docs/CONTENIDO_PENDIENTE.md`.
