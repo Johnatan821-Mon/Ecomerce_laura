@@ -61,6 +61,10 @@ export const registerSchema = z
 
 export const forgotSchema = z.object({ email: z.string().trim().email('Escribe un correo válido.') })
 
+export const resetSchema = z
+  .object({ password: passwordRule.max(64, 'Máximo 64 caracteres.'), confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { message: 'Las contraseñas no coinciden.', path: ['confirm'] })
+
 export const trackSchema = z.object({
   code: z
     .string()

@@ -18,6 +18,7 @@ const authPages = () => import('@/features/auth/AuthPages')
 const LoginPage = lazy(() => authPages().then((m) => ({ default: m.LoginPage })))
 const RegisterPage = lazy(() => authPages().then((m) => ({ default: m.RegisterPage })))
 const RecoverPage = lazy(() => authPages().then((m) => ({ default: m.RecoverPage })))
+const ResetPage = lazy(() => authPages().then((m) => ({ default: m.ResetPage })))
 const AccountLayout = lazy(() =>
   import('@/layouts/AccountLayout').then((m) => ({ default: m.AccountLayout })),
 )
@@ -84,6 +85,7 @@ export function AppRouter() {
           <Route path="login" element={<LoginPage />} />
           <Route path="registro" element={<RegisterPage />} />
           <Route path="recuperar" element={<RecoverPage />} />
+          <Route path="restablecer" element={<ResetPage />} />
           <Route path="legal/:pagina" element={<LegalPage />} />
           <Route
             path="mi-cuenta"

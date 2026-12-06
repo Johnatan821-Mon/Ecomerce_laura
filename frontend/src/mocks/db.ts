@@ -43,6 +43,8 @@ export interface Db {
   movements: StockMovement[]
   seq: { order: number; id: number }
   sessionUserId: string | null
+  /** Enlaces de recuperación de contraseña. Opcional: las bases guardadas antes no lo tienen. */
+  resetTokens?: { token: string; userId: string; expiresAt: string; used: boolean }[]
 }
 
 const KEY = 'hd-mock-db-v1'

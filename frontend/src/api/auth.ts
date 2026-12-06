@@ -7,6 +7,7 @@ export const authApi = {
   register: (b: { name: string; email: string; phone?: string; password: string }) =>
     api.post<AuthSession>('/auth/register', b).then((r) => r.data),
   forgot: (email: string) => api.post('/auth/forgot-password', { email }),
+  reset: (token: string, password: string) => api.post('/auth/reset-password', { token, password }),
   logout: () => api.post('/auth/logout'),
   refresh,
 }

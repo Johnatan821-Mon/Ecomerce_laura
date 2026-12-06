@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import type { z } from 'zod'
@@ -11,7 +11,7 @@ import { Alert } from '@/components/ui/feedback'
 import { Checkbox, Field, Input } from '@/components/ui/form'
 import { homeFor, useAuthActions } from '@/hooks/useAuthActions'
 import { useAuth } from '@/store/auth'
-import { forgotSchema, loginSchema, registerSchema } from '@/utils/validation'
+import { forgotSchema, loginSchema, registerSchema, resetSchema } from '@/utils/validation'
 
 function AuthShell({
   title,
@@ -221,6 +221,77 @@ export function RecoverPage() {
           </Field>
           <Button type="submit" className="w-full" loading={f.formState.isSubmitting}>
             Enviar enlace
+          </Button>
+        </form>
+      )}
+    </AuthShell>
+  )
+}
+
+/**
+ * Llega desde el enlace del correo: `/restablecer#token=…`. El token va en el fragmento para que no quede en
+ * los registros del servidor ni en el Referer; al leerlo se quita de la barra de direcciones.
+ */
+const tokenFromHash = () => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? ''
+
+export function ResetPage() {
+  const [token] = useState(tokenFromHash)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const f = useForm<z.input<typeof resetSchema>>({ resolver: zodResolver(resetSchema) })
+  const e = f.formState.errors
+
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname)
+  }, [])
+
+  const submit = f.handleSubmit(async (v) => {
+    setError(null)
+    try {
+      await authApi.reset(token, v.password)
+      setDone(true)
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  })
+
+  return (
+    <AuthShell
+      title="Crear contraseña nueva"
+      intro="Al guardarla se cierran las sesiones abiertas en otros dispositivos."
+      footer={
+        <Link to="/recuperar" className="link">
+          Pedir otro enlace
+        </Link>
+      }
+    >
+      {done ? (
+        <Alert tone="success" title="Contraseña cambiada">
+          Ya puedes{' '}
+          <Link to="/login" className="link">
+            ingresar con tu contraseña nueva
+          </Link>
+          .
+        </Alert>
+      ) : !token ? (
+        <Alert tone="error" title="Falta el enlace">
+          Abre el enlace completo que te llegó al correo, o pide uno nuevo.
+        </Alert>
+      ) : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          {error && <Alert tone="error">{error}</Alert>}
+          <Field
+            label="Contraseña nueva"
+            hint="Mínimo 8 caracteres, con letras y números."
+            error={e.password?.message}
+          >
+            {(a) => <Input {...a} {...f.register('password')} type="password" autoComplete="new-password" />}
+          </Field>
+          <Field label="Repite la contraseña" error={e.confirm?.message}>
+            {(a) => <Input {...a} {...f.register('confirm')} type="password" autoComplete="new-password" />}
+          </Field>
+          <Button type="submit" className="w-full" loading={f.formState.isSubmitting}>
+            Guardar contraseña
           </Button>
         </form>
       )}

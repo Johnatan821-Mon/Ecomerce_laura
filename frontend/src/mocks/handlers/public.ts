@@ -223,9 +223,32 @@ export const publicHandlers = [
     save()
     return HttpResponse.json(sessionOf(u), { status: 201 })
   }),
-  http.post(url('/auth/forgot-password'), async () => {
+  http.post(url('/auth/forgot-password'), async ({ request }) => {
     await delay(200)
+    const { email } = (await request.json()) as { email: string }
+    const u = db.users.find((x) => x.email === email.toLowerCase().trim() && x.active)
+    if (u) {
+      const token = crypto.randomUUID()
+      const expiresAt = new Date(now().getTime() + 60 * 60_000).toISOString()
+      db.resetTokens = [...(db.resetTokens ?? []), { token, userId: u.id, expiresAt, used: false }]
+      save()
+      // Sin correo en la demo: el enlace queda en la consola del navegador para probar el flujo.
+      console.info(`[demo] Enlace para restablecer la contraseña de ${u.email}: ${location.origin}/restablecer#token=${token}`)
+    }
     // Siempre la misma respuesta: no revela si el correo existe.
+    return new HttpResponse(null, { status: 204 })
+  }),
+  http.post(url('/auth/reset-password'), async ({ request }) => {
+    await delay(200)
+    const { token, password } = (await request.json()) as { token: string; password: string }
+    const t = db.resetTokens?.find((x) => x.token === token)
+    const u = t && db.users.find((x) => x.id === t.userId)
+    if (!t || !u || t.used || new Date(t.expiresAt) < now())
+      return fail(422, 'El enlace no es válido o ya venció. Solicita uno nuevo.')
+    t.used = true
+    u.password = password
+    if (db.sessionUserId === u.id) db.sessionUserId = null
+    save()
     return new HttpResponse(null, { status: 204 })
   }),
   http.post(url('/auth/refresh'), () => {
