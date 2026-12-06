@@ -25,8 +25,9 @@ describe('base: salud, siembra y restricciones', () => {
     expect(await prisma.product.count()).toBe(31);
     expect(await prisma.category.count()).toBe(6);
     expect(await prisma.goal.count()).toBe(6);
-    expect(await prisma.user.count()).toBe(3);
-    expect(await prisma.order.count()).toBe(24);
+    // Otras pruebas registran clientes en la misma base: se cuentan solo los usuarios de ejemplo.
+    expect(await prisma.user.count({ where: { email: { endsWith: '@healthydose.test' } } })).toBe(3);
+    expect(await prisma.order.count({ where: { number: { lte: 24 } } })).toBe(24);
     expect(await prisma.storeConfig.count()).toBe(2);
   });
 

@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ENV, type Env } from '../config/env.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
 
 @Global()
@@ -15,7 +17,8 @@ import { PasswordService } from './password.service.js';
       }),
     }),
   ],
-  providers: [PasswordService],
-  exports: [PasswordService],
+  controllers: [AuthController],
+  providers: [AuthService, PasswordService],
+  exports: [AuthService, PasswordService],
 })
 export class AuthModule {}
