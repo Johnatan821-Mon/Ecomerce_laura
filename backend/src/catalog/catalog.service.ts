@@ -6,7 +6,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { productInclude, toProduct } from './product-view.js';
 
 const PAGE_SIZE = 24;
-const MAX_PAGE_SIZE = 100;
+// El prerender de fichas pide todo el catálogo de una vez (`limite=10000`).
+const MAX_PAGE_SIZE = 10_000;
 
 /**
  * Catálogo público. Filtra y ordena con las mismas funciones del frontend (`domain/catalog.ts`) sobre los

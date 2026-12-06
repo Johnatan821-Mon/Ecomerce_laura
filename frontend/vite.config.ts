@@ -6,6 +6,14 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  // Con VITE_USE_MOCKS=false, /api va a la API real (backend/, `npm run start:dev`). Mismo origen que en
+  // producción (Nginx hace lo mismo), así la cookie de sesión y el CORS se comportan igual.
+  server: {
+    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:3100' },
+  },
+  preview: {
+    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:3100' },
+  },
   build: {
     rollupOptions: {
       output: {
