@@ -23,6 +23,11 @@ Al arrancar, la API crea la configuración provisional de la tienda. Con `SEED_D
 `.env.example`) también siembra los datos de ejemplo del frontend: 31 productos, 24 pedidos y los usuarios
 `admin@`, `vendedor@` y `cliente@healthydose.test`, con la contraseña de `SEED_DEMO_PASSWORD`.
 
+Con `SEED_CATALOG=true` agrega además los 61 productos del catálogo de vitaminas (`src/seed/catalogo-vitaminas.ts`)
+que todavía no existan, por slug o SKU: activos, con INVIMA "Pendiente del cliente", precio provisional de $1 y
+stock 0 (se ven como "Agotado") hasta que el cliente los complete en el panel. Nunca modifica los que ya están.
+Las fichas salen de `docs/catalogo/productos.json`; para regenerarlas: `python frontend/scripts/generar-catalogo.py`.
+
 Para usar la tienda contra esta API:
 
 ```bash
@@ -71,13 +76,16 @@ httpOnly `hd_refresh` (ruta `/api/auth`, SameSite=Strict) y rota en cada uso. Lo
   y guía. Si dos personas cambian el mismo pedido a la vez, la segunda recibe 409.
 - **Inventario con historial**: cada reserva, devolución, entrada con lote o ajuste queda en
   `stock_movements`, con quién y por qué. Al vender se consume primero el lote que vence antes.
+- **Correo sin bloquear**: los correos se guardan en una cola y se envían cada 20 s. Si el SMTP falla, la
+  petición no falla ni espera, y "recuperar contraseña" responde igual exista o no la cuenta.
 - **Roles del plan §4.7.** Desactivar a un cliente o a un usuario del panel cierra sus sesiones.
 
 ## Pendiente (no se inventa: depende del cliente o de una decisión)
 
-- **Correo transaccional**: la recuperación de contraseña guarda el token, pero todavía no lo envía. El
-  enlace que hay que mandar es `<sitio>/restablecer#token=<token>` (la pantalla ya existe en el frontend).
-  En modo demo el enlace completo queda en el registro del servidor. Falta elegir el proveedor de correo.
+- **Proveedor de correo**: el envío ya está hecho (SMTP genérico con cola en `email_outbox`, copiado del
+  hotel; reintenta hasta 5 veces). Solo faltan los datos SMTP del proveedor que elija el cliente
+  (`SMTP_*` y `MAIL_FROM`). Sin ellos, cada correo queda registrado como `SKIPPED` y, en modo demo, el
+  enlace de restablecer aparece en el registro del servidor.
 - **Fotos**: llegan en base64 dentro del JSON (límite `JSON_BODY_LIMIT_MB`). Para producción conviene un
   almacenamiento de archivos; el hotel usa Cloudflare R2.
 - **`soldCount`**: el orden "Más vendidos" usa el valor sembrado y no se recalcula con las ventas, igual que

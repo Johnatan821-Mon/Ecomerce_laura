@@ -8,6 +8,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { AuthGuard, RolesGuard } from './common/auth.guard.js';
 import { EnvModule } from './config/env.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MailModule } from './mail/mail.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SeedModule } from './seed/seed.module.js';
@@ -17,6 +18,7 @@ import { StoreModule } from './store/store.module.js';
   imports: [
     EnvModule,
     PrismaModule,
+    MailModule,
     StoreModule,
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 300 }] }),
     AuthModule,

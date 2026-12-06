@@ -5,6 +5,8 @@ import { apiError } from '../common/errors.js';
 import { ENV, type Env } from '../config/env.js';
 import type { User } from '../domain/types.js';
 import type { User as UserRow } from '../generated/prisma/client.js';
+import { MailService } from '../mail/mail.service.js';
+import { passwordResetEmail } from '../mail/templates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PasswordService } from './password.service.js';
 import { randomToken, sha256 } from './tokens.js';
@@ -45,6 +47,7 @@ export class AuthService {
     @Inject(JwtService) private readonly jwt: JwtService,
     @Inject(PasswordService) private readonly passwords: PasswordService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(MailService) private readonly mail: MailService,
   ) {}
 
   async login(email: string, password: string, client: ClientInfo): Promise<Session> {
@@ -119,8 +122,8 @@ export class AuthService {
   }
 
   /**
-   * Nunca revela si el correo existe. Todavía no hay correo configurado: en modo demo el enlace queda en el
-   * registro del servidor para poder probar el flujo; fuera de demo solo se guarda el token.
+   * Nunca revela si el correo existe. El correo sale por la cola (`MailService`), así la respuesta no espera
+   * al SMTP ni delata con su demora si la cuenta existe. En modo demo el enlace también queda en el registro.
    */
   async forgotPassword(email: string): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
@@ -130,8 +133,10 @@ export class AuthService {
       data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) },
     });
     // El enlace lleva el token en el fragmento (#): así no queda en los registros de Nginx ni en el Referer.
-    const site = this.env.CORS_ORIGINS[0] ?? '';
-    if (this.env.DEMO_MODE) this.log.log(`Recuperación de contraseña (demo) para ${user.email}: ${site}/restablecer#token=${token}`);
+    const link = `${this.env.PUBLIC_WEB_URL}/restablecer#token=${token}`;
+    const mail = passwordResetEmail(user.name, link, RESET_MINUTES);
+    await this.mail.enqueue(user.email, mail.subject, mail.html);
+    if (this.env.DEMO_MODE) this.log.log(`Recuperación de contraseña (demo) para ${user.email}: ${link}`);
   }
 
   async resetPassword(token: string, password: string): Promise<void> {

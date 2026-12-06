@@ -403,3 +403,27 @@ model StoreConfig {
 
   @@map("store_config")
 }
+
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+  /// No se envió: sin SMTP configurado o dominio no permitido (queda registrado).
+  SKIPPED
+}
+
+/// Cola de correo saliente: la API nunca espera ni falla porque el SMTP esté caído.
+model EmailOutbox {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  toEmail   String
+  subject   String
+  bodyHtml  String
+  status    OutboxStatus @default(PENDING)
+  attempts  Int          @default(0)
+  lastError String?
+  sentAt    DateTime?    @db.Timestamptz(6)
+  createdAt DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@map("email_outbox")
+}

@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256 } from '../src/auth/tokens.js';
+import { MailService } from '../src/mail/mail.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createApp, DEMO_PASSWORD, USERS } from './app.js';
 
@@ -109,6 +110,25 @@ describe('autenticación (fase 2)', () => {
     await http().post('/api/auth/forgot-password').send({ email: 'nadie@x.test' }).expect(204);
     await http().post('/api/auth/forgot-password').send({ email: USERS.cliente }).expect(204);
     await http().post('/api/auth/reset-password').send({ token: 'token-invalido-123', password: 'nueva1234' }).expect(422);
+  });
+
+  it('recuperar deja en la cola un correo con el enlace a /restablecer; sin SMTP queda registrado', async () => {
+    const email = 'correo@ejemplo.test';
+    await http().post('/api/auth/register').send({ name: 'Ana <b>Prueba</b>', email, password: 'clave1234' }).expect(201);
+    await http().post('/api/auth/forgot-password').send({ email }).expect(204);
+    const prisma = app.get(PrismaService);
+    const mail = await prisma.emailOutbox.findFirstOrThrow({ where: { toEmail: email } });
+    expect(mail.status).toBe('PENDING');
+    const link = /href="(http:\/\/localhost:5173\/restablecer#token=[\w-]+)"/.exec(mail.bodyHtml)?.[1];
+    expect(link).toBeDefined();
+    // El nombre llega escapado: nadie puede meter HTML en el correo desde el registro.
+    expect(mail.bodyHtml).toContain('Ana &lt;b&gt;Prueba&lt;/b&gt;');
+    // El token del enlace es el que guarda la base y sirve para restablecer.
+    const token = link!.split('#token=')[1];
+    await http().post('/api/auth/reset-password').send({ token, password: 'nueva1234' }).expect(204);
+
+    await app.get(MailService).processQueue();
+    expect((await prisma.emailOutbox.findUniqueOrThrow({ where: { id: mail.id } })).status).toBe('SKIPPED');
   });
 
   it('restablecer cambia la contraseña, cierra las sesiones y no deja reusar el enlace', async () => {
