@@ -51,7 +51,10 @@ const only = (el: React.ReactNode) => <AdminOnly>{el}</AdminOnly>
 
 function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  // Con llaves: en Chrome reciente scrollTo devuelve una promesa, y React tomaría eso como limpieza del efecto.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
   return null
 }
 
