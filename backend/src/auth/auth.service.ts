@@ -129,7 +129,9 @@ export class AuthService {
     await this.prisma.passwordResetToken.create({
       data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) },
     });
-    if (this.env.DEMO_MODE) this.log.log(`Recuperación de contraseña (demo) para ${user.email}: token ${token}`);
+    // El enlace lleva el token en el fragmento (#): así no queda en los registros de Nginx ni en el Referer.
+    const site = this.env.CORS_ORIGINS[0] ?? '';
+    if (this.env.DEMO_MODE) this.log.log(`Recuperación de contraseña (demo) para ${user.email}: ${site}/restablecer#token=${token}`);
   }
 
   async resetPassword(token: string, password: string): Promise<void> {

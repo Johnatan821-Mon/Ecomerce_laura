@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sha256 } from '../src/auth/tokens.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createApp, DEMO_PASSWORD, USERS } from './app.js';
 
@@ -108,5 +109,21 @@ describe('autenticación (fase 2)', () => {
     await http().post('/api/auth/forgot-password').send({ email: 'nadie@x.test' }).expect(204);
     await http().post('/api/auth/forgot-password').send({ email: USERS.cliente }).expect(204);
     await http().post('/api/auth/reset-password').send({ token: 'token-invalido-123', password: 'nueva1234' }).expect(422);
+  });
+
+  it('restablecer cambia la contraseña, cierra las sesiones y no deja reusar el enlace', async () => {
+    const email = 'olvido@ejemplo.test';
+    const reg = await http().post('/api/auth/register').send({ name: 'Persona Olvidadiza', email, password: 'vieja1234' }).expect(201);
+    const user = await app.get(PrismaService).user.findUniqueOrThrow({ where: { email } });
+    // El correo todavía no existe: el token se crea como lo hace forgotPassword.
+    const token = 'token-de-prueba-restablecer-0001';
+    await app.get(PrismaService).passwordResetToken.create({
+      data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60_000) },
+    });
+    await http().post('/api/auth/reset-password').send({ token, password: 'nueva1234' }).expect(204);
+    await http().post('/api/auth/login').send({ email, password: 'vieja1234' }).expect(401);
+    await http().post('/api/auth/login').send({ email, password: 'nueva1234' }).expect(200);
+    await http().post('/api/auth/refresh').set('Cookie', refreshCookie(reg).split(';')[0]).expect(401);
+    await http().post('/api/auth/reset-password').send({ token, password: 'otra12345' }).expect(422);
   });
 });
