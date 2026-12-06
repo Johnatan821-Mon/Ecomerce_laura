@@ -4,7 +4,9 @@ import { ENV, type Env } from '../config/env.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CONFIG_KEYS } from '../store/store-config.js';
+import { catalogoVitaminas } from './catalogo-vitaminas.js';
 import {
+  INVIMA_PENDING,
   categories,
   goals,
   seedContent,
@@ -16,11 +18,15 @@ import {
   seedZones,
 } from './demo.data.js';
 
+const catalogSku = (i: number, j: number) => `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`;
+
 /**
  * Al arrancar:
  *  1. Configuración y contenido de la tienda: si no existen, los textos provisionales (la tienda no abre sin ellos).
  *  2. Administrador inicial (ADMIN_EMAIL + ADMIN_PASSWORD) si todavía no hay ninguno.
  *  3. Con SEED_DEMO_DATA y la base sin productos: los datos de ejemplo del backend simulado del frontend.
+ *  4. Con SEED_CATALOG: los productos del catálogo de vitaminas cuyo slug o SKU aún no existe. Nunca actualiza
+ *     los que ya están, así lo que el cliente edite en el panel (precio, stock, INVIMA, fotos) se conserva.
  * Todo es idempotente: reiniciar la API no duplica nada.
  */
 @Injectable()
@@ -37,6 +43,7 @@ export class SeedService implements OnApplicationBootstrap {
     await this.ensureConfig();
     await this.ensureAdmin();
     if (this.env.SEED_DEMO_DATA && (await this.prisma.product.count()) === 0) await this.seedDemo();
+    if (this.env.SEED_CATALOG) await this.ensureCatalog();
   }
 
   private async ensureConfig() {
@@ -68,6 +75,78 @@ export class SeedService implements OnApplicationBootstrap {
       update: { role: 'ADMIN', active: true },
     });
     this.log.log(`Administrador inicial creado: ${email}`);
+  }
+
+  private async ensureCatalog() {
+    const slugs = new Set((await this.prisma.product.findMany({ select: { slug: true } })).map((p) => p.slug));
+    const skus = new Set((await this.prisma.variant.findMany({ select: { sku: true } })).map((v) => v.sku));
+    // Por slug o por SKU: si el cliente le cambió el slug a un producto del catálogo, no se vuelve a crear.
+    const missing = catalogoVitaminas.filter((e, i) => !slugs.has(e.slug) && !skus.has(catalogSku(i, 0)));
+    if (!missing.length) return;
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        // Categorías y objetivos que usa el catálogo: se crean si faltan, con los datos de ejemplo.
+        const catRows = new Map<string, { id: string; requiresInvima: boolean }>();
+        for (const slug of new Set(missing.map((e) => e.categorySlug))) {
+          const c = categories.find((x) => x.slug === slug);
+          if (!c) throw new Error(`Catálogo: la categoría ${slug} no existe en los datos de ejemplo`);
+          const row = await tx.category.upsert({
+            where: { slug },
+            create: { name: c.name, slug, order: c.order, requiresInvima: c.requiresInvima },
+            update: {},
+          });
+          catRows.set(slug, row);
+        }
+        const goalId = new Map<string, string>();
+        for (const slug of new Set(missing.flatMap((e) => e.goalSlugs))) {
+          const g = goals.find((x) => x.slug === slug);
+          if (!g) throw new Error(`Catálogo: el objetivo ${slug} no existe en los datos de ejemplo`);
+          const row = await tx.goal.upsert({ where: { slug }, create: { name: g.name, slug, order: g.order }, update: {} });
+          goalId.set(slug, row.id);
+        }
+
+        for (const e of missing) {
+          const i = catalogoVitaminas.indexOf(e);
+          const cat = catRows.get(e.categorySlug)!;
+          const sizes = e.sizes.length ? e.sizes : ['Ver etiqueta'];
+          await tx.product.create({
+            data: {
+              slug: e.slug,
+              name: e.name,
+              brand: e.brand,
+              categoryId: cat.id,
+              description: e.description,
+              benefits: e.benefits,
+              usage: e.usage,
+              ingredients: e.ingredients,
+              warnings: e.warnings,
+              invima: cat.requiresInvima ? INVIMA_PENDING : null,
+              servingSize: e.servingSize ?? null,
+              nutrition: (e.nutrition ?? undefined) as Prisma.InputJsonValue | undefined,
+              images: e.images,
+              tags: [],
+              active: true,
+              featured: false,
+              soldCount: 0,
+              goals: { create: e.goalSlugs.map((slug, position) => ({ goalId: goalId.get(slug)!, position })) },
+              variants: {
+                create: sizes.map((size, position) => ({
+                  sku: catalogSku(i, position),
+                  size,
+                  price: 1, // provisional: la base exige precio > 0; con stock 0 no se puede pedir
+                  stock: 0,
+                  weightGrams: 300,
+                  position,
+                })),
+              },
+            },
+          });
+        }
+      },
+      { timeout: 60_000 },
+    );
+    this.log.log(`Catálogo: ${missing.length} productos agregados`);
   }
 
   private async seedDemo() {

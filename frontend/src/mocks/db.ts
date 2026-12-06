@@ -14,6 +14,7 @@ import type {
 } from '@/types'
 import { isExpired, releasesStock } from '@/utils/orders'
 import {
+  catalogProducts,
   categories,
   goals,
   seedContent,
@@ -50,7 +51,7 @@ export interface Db {
 const KEY = 'hd-mock-db-v1'
 
 function fresh(): Db {
-  const products = seedProducts()
+  const products = [...seedProducts(), ...catalogProducts()]
   const orders = seedOrders(products)
   return {
     products,
@@ -71,10 +72,17 @@ function fresh(): Db {
   }
 }
 
+/** Agrega a una base guardada los productos del catálogo que aún no tiene (por slug), sin tocar los demás. */
+function withCatalog(saved: Db): Db {
+  const slugs = new Set(saved.products.map((p) => p.slug))
+  saved.products.push(...catalogProducts().filter((p) => !slugs.has(p.slug)))
+  return saved
+}
+
 function load(): Db {
   try {
     const raw = globalThis.localStorage?.getItem(KEY)
-    if (raw) return JSON.parse(raw) as Db
+    if (raw) return withCatalog(JSON.parse(raw) as Db)
   } catch {
     /* almacenamiento no disponible o dañado: se empieza de cero */
   }

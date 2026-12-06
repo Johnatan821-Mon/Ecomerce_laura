@@ -13,6 +13,7 @@ import type {
   User,
   Variant,
 } from '../types/index.ts'
+import { catalogoVitaminas } from './catalogo-vitaminas.ts'
 
 /**
  * Datos de ejemplo para avanzar sin backend. Categorías y objetivos son los supuestos provisionales
@@ -283,6 +284,51 @@ export function seedProducts(): Product[] {
       featured: tags.includes('MAS_VENDIDO'),
       soldCount: tags.includes('MAS_VENDIDO') ? 120 - i : 40 - i,
       createdAt: iso(-(seeds.length - i) * 4 * day),
+    }
+  })
+}
+
+/**
+ * Catálogo real de vitaminas (fichas de las páginas oficiales de cada marca, ver docs/catalogo/).
+ * Activos, con INVIMA pendiente. Precio provisional de $1 (la base exige precio > 0) y stock 0 hasta que el
+ * cliente los defina en el panel: se ven como "Agotado" y no se pueden pedir. Una variante por presentación.
+ */
+export const CATALOG_PRICE_PENDING = 1
+
+export function catalogProducts(): Product[] {
+  return catalogoVitaminas.map((e, i) => {
+    const id = `cv${i + 1}`
+    const sizes = e.sizes.length ? e.sizes : ['Ver etiqueta']
+    return {
+      id,
+      slug: e.slug,
+      name: e.name,
+      brand: e.brand,
+      categorySlug: e.categorySlug,
+      goalSlugs: e.goalSlugs,
+      description: e.description,
+      benefits: e.benefits,
+      usage: e.usage,
+      ingredients: e.ingredients,
+      warnings: e.warnings,
+      invima: requiresInvima(e.categorySlug) ? INVIMA_PENDING : undefined,
+      servingSize: e.servingSize,
+      nutrition: e.nutrition,
+      images: e.images,
+      tags: [],
+      variants: sizes.map((size, j) => ({
+        id: `${id}v${j + 1}`,
+        sku: `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`,
+        size,
+        price: CATALOG_PRICE_PENDING,
+        stock: 0,
+        weightGrams: 300,
+        lots: [],
+      })),
+      active: true,
+      featured: false,
+      soldCount: 0,
+      createdAt: iso(-(catalogoVitaminas.length - i) * 60_000),
     }
   })
 }

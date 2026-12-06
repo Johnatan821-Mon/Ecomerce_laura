@@ -39,6 +39,8 @@ const schema = z.object({
   ADMIN_NAME: z.string().default('Administrador'),
   SEED_DEMO_DATA: bool,
   SEED_DEMO_PASSWORD: z.string().default(''),
+  /** Agrega los productos del catálogo de vitaminas (src/seed/catalogo-vitaminas.ts) que falten, por slug o SKU. */
+  SEED_CATALOG: bool,
 
   /** Dirección pública de la tienda, para los enlaces de los correos (sin `/` final). */
   PUBLIC_WEB_URL: z.string().default('http://localhost:5173').transform((v) => v.replace(/\/+$/, '')),
