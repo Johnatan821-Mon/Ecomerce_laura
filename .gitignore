@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Referencias visuales del cliente (Pinterest, Coolors, fotos de terceros): no se publican en el repositorio
+assets/
