@@ -22,7 +22,8 @@ describe('base: salud, siembra y restricciones', () => {
 
   it('siembra los mismos datos de ejemplo del backend simulado, una sola vez', async () => {
     await app.get(SeedService).onApplicationBootstrap();
-    expect(await prisma.product.count()).toBe(31);
+    // El panel crea productos en otras pruebas: se cuentan los de ejemplo (SKU HD-0xx).
+    expect(await prisma.product.count({ where: { variants: { some: { sku: { startsWith: 'HD-0' } } } } })).toBe(31);
     expect(await prisma.category.count()).toBe(6);
     expect(await prisma.goal.count()).toBe(6);
     // Otras pruebas registran clientes en la misma base: se cuentan solo los usuarios de ejemplo.
