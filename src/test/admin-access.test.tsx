@@ -16,7 +16,7 @@ const as = (role: Role) =>
 function renderAt(path: string) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path="/" element={<p>Inicio de la tienda</p>} />
           <Route

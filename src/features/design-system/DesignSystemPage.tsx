@@ -15,8 +15,11 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/overlay'
+import { ProductArt } from '@/components/ProductArt'
+import { useCategories, useGoals } from '@/hooks/queries'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useUi } from '@/store/ui'
+import { CATEGORY_DOSE, doseVars, goalDose } from '@/utils/dose'
 import { formatCOP } from '@/utils/format'
 import { ProductCard } from '@/features/catalog/ProductCard'
 
@@ -32,9 +35,9 @@ const colors = [
 
 const scale = [
   { px: 72, cls: 'text-6xl', role: 'Titular del inicio' },
-  { px: 48, cls: 'text-4xl', role: 'Título de página' },
-  { px: 36, cls: 'text-3xl', role: 'Sección, etiqueta de dosis' },
-  { px: 24, cls: 'text-2xl', role: 'Nombre de producto, precio' },
+  { px: 48, cls: 'text-4xl', role: 'Título de página y de sección' },
+  { px: 36, cls: 'text-3xl', role: 'Nombre en la ficha (ancho expandido)' },
+  { px: 24, cls: 'text-2xl', role: 'Nombre en la tarjeta (ancho expandido)' },
   { px: 18, cls: 'text-lg', role: 'Texto destacado' },
   { px: 16, cls: 'text-base', role: 'Texto' },
   { px: 14, cls: 'text-sm', role: 'Ayudas, marca' },
@@ -42,7 +45,7 @@ const scale = [
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="border-t-4 border-bosque py-10" aria-labelledby={title}>
+    <section className="border-t border-line py-10" aria-labelledby={title}>
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <div>
           <h2 id={title} className="text-3xl leading-none">
@@ -62,6 +65,8 @@ export default function DesignSystemPage() {
     queryKey: ['products', 'sistema'],
     queryFn: () => catalogApi.products({ limite: 3 }),
   })
+  const goals = useGoals()
+  const cats = useCategories()
   const setCartOpen = useUi((s) => s.setCartOpen)
   const [qty, setQty] = useState(2)
   const [modal, setModal] = useState(false)
@@ -73,7 +78,7 @@ export default function DesignSystemPage() {
       <header className="max-w-3xl pb-10">
         <h1 className="text-5xl md:text-6xl">Sistema de diseño</h1>
         <p className="mt-4 text-lg text-bosque/80">
-          Componentes base de la fase 0. Los productos vienen de MSW: son datos de ejemplo, no el catálogo
+          Tokens y componentes de la tienda. Los productos vienen de MSW: son datos de ejemplo, no el catálogo
           real.
         </p>
       </header>
@@ -89,20 +94,83 @@ export default function DesignSystemPage() {
             </li>
           ))}
         </ul>
+        <h3 className="mt-10 text-2xl">Color por objetivo</h3>
+        <p className="prose-width mt-2 text-sm text-bosque/70">
+          Paleta de referencia del cliente (Coolors). Cada producto toma el color de su primer objetivo; sin
+          objetivo, el de su categoría. El texto encima usa el color que pasa WCAG AA: tinta sobre los claros,
+          blanco sobre rojo y morado. Naranja rojizo y fucsia no pasan con ningún texto: no se usan.
+        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {(goals.data ?? []).map((g) => {
+            const d = goalDose(g.slug)
+            return (
+              <li key={g.id} className="panel dose-fill p-4" style={doseVars(d)}>
+                <p className="wide text-xl font-black leading-none">{g.name}</p>
+                <p className="num mt-6 text-sm font-semibold">
+                  {d.hue} · texto {d.ink === '#FFFFFF' ? 'blanco' : 'tinta'}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Forma" note="El radio dice qué tan importante es la superficie.">
+        <ul className="flex flex-wrap items-end gap-6">
+          {[
+            ['rounded-panel', 'Panel · 28 px', 'Hero, objetivos, promoción', 'h-28 w-40'],
+            ['rounded-tile', 'Tile · 20 px', 'Foto de producto, categoría', 'h-24 w-32'],
+            ['rounded-card', 'Card · 12 px', 'Cajas del sistema y del panel', 'h-20 w-28'],
+            ['rounded-label', 'Label · 2 px', 'Solo la etiqueta nutricional', 'h-20 w-28'],
+            ['rounded-full', 'Píldora', 'Botones, chips, campos', 'h-12 w-32'],
+          ].map(([r, name, use, size]) => (
+            <li key={r}>
+              <div className={`${r} ${size} border-2 border-bosque bg-nube`} />
+              <p className="mt-2 font-bold">{name}</p>
+              <p className="text-sm text-bosque/70">{use}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section
+        title="Envases"
+        note="Ilustración mientras llegan las fotos. La forma sale de la categoría; al subir una foto, la reemplaza."
+      >
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {Object.entries(CATEGORY_DOSE).map(([slug, d]) => (
+            <li key={slug} style={doseVars(d)}>
+              <div className="dose-halo flex aspect-[4/5] items-center justify-center rounded-tile">
+                <ProductArt
+                  name="Nombre"
+                  brand="Marca"
+                  categorySlug={slug}
+                  dose={d}
+                  className="h-[78%] w-[78%]"
+                />
+              </div>
+              <p className="mt-2 text-sm font-semibold">
+                {cats.data?.find((c) => c.slug === slug)?.name ?? slug}
+              </p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section
         title="Tipografía"
-        note="Archivo en un solo archivo variable. Titulares condensados al 72 %, texto a ancho normal."
+        note="Archivo variable. Titulares a ancho normal en negro; nombres de producto en ancho expandido (.wide); precios y códigos condensados."
       >
         <ul className="space-y-3">
           {scale.map((s) => (
             <li key={s.px} className="flex items-baseline gap-4 border-b border-line pb-3">
-              <span className="num w-10 shrink-0 text-sm text-bosque/60">{s.px}</span>
-              <span className={`${s.cls} ${s.px >= 24 ? 'condensed font-extrabold' : ''} min-w-0 truncate`}>
+              <span className="num w-10 shrink-0 text-sm text-bosque/75">{s.px}</span>
+              <span
+                className={`${s.cls} ${s.px >= 48 ? 'font-black' : s.px >= 24 ? 'wide font-black' : ''} min-w-0 truncate`}
+              >
                 {s.px >= 24 ? 'Proteína Whey' : 'Envío a todo Colombia'}
               </span>
-              <span className="ml-auto hidden shrink-0 text-sm text-bosque/60 sm:block">{s.role}</span>
+              <span className="ml-auto hidden shrink-0 text-sm text-bosque/75 sm:block">{s.role}</span>
             </li>
           ))}
         </ul>
@@ -153,7 +221,10 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section title="Etiqueta de dosis" note="La firma de la marca: tabla nutricional y resumen del pedido.">
+      <Section
+        title="Etiqueta de dosis"
+        note="Tabla nutricional y resumen del pedido: bordes rectos y reglas gruesas."
+      >
         <div className="grid gap-6 md:grid-cols-2">
           <NutritionLabel
             serving="1 scoop (30 g)"
