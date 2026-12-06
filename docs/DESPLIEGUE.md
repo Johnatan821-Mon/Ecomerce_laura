@@ -23,6 +23,7 @@ navegador de cada persona (`localStorage`, clave `hd-mock-db-v1`). No sirve para
 Requiere Node 24 (el prerender ejecuta TypeScript nativo).
 
 ```bash
+cd frontend
 npm ci
 VITE_USE_MOCKS=false VITE_API_URL=/api VITE_SITE_URL=https://tienda.example.co \
 PRERENDER_API_URL=https://api.tienda.example.co/api npm run build
@@ -36,7 +37,7 @@ productos esperado.
 
 ## 3. Nginx en el VPS
 
-1. Copiar `dist/` a `/var/www/healthydose/dist` (por ejemplo `rsync -a --delete dist/ usuario@vps:/var/www/healthydose/dist/`).
+1. Copiar `frontend/dist/` a `/var/www/healthydose/dist` (por ejemplo `rsync -a --delete frontend/dist/ usuario@vps:/var/www/healthydose/dist/`).
 2. Copiar `deploy/nginx.conf` a `/etc/nginx/sites-available/healthydose`, cambiar `server_name`,
    enlazarlo en `sites-enabled`, `sudo nginx -t` y `sudo systemctl reload nginx`.
 3. HTTPS con `sudo certbot --nginx -d tienda.example.co`.
@@ -74,7 +75,7 @@ vale para la meta del plan (≥ 85) es la del sitio publicado con el backend rea
 sola son ~570 ms de bloqueo por JavaScript.
 
 **Ficha de producto, 2026-12-06.** Accessibility quedó en 100 tras la corrección de contraste. La página de
-entrada ahora se descarga en paralelo con el arranque de los mocks (`src/router/preload.ts`): la petición del
+entrada ahora se descarga en paralelo con el arranque de los mocks (`frontend/src/router/preload.ts`): la petición del
 producto sale a 1,3 s en lugar de 2,1 s. Performance dio entre 49 y 56 en tres corridas, con el equipo
 cargado (otra build y un servidor de desarrollo abiertos), así que la cifra varía mucho entre corridas. MSW
 solo suma ~1,8 s de ejecución de JavaScript con la CPU limitada. Por eso la cifra válida sigue siendo la del

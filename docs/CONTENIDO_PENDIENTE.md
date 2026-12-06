@@ -17,7 +17,7 @@ tanto se muestra un marcador claro, nunca un dato inventado.
 | Reserva de stock: al registrar o al confirmar | Panel › Configuración (horas de reserva) | Se reserva al registrar, 48 h |
 | Textos legales: términos, datos (Ley 1581), envíos, cambios y retracto | Panel › Contenido | Marcadores |
 | Banner del inicio, promoción vigente y preguntas frecuentes | Panel › Contenido | Textos de ejemplo |
-| Logo, paleta final y fotografía | `src/components/brand.tsx`, `tailwind.config.js` | Cápsula provisional |
+| Logo, paleta final y fotografía | `frontend/src/components/brand.tsx`, `frontend/tailwind.config.js` | Cápsula provisional |
 | Dominio y hosting | `docs/DESPLIEGUE.md` | Por definir |
 
 ## Revisión regulatoria antes de publicar (plan §7)
