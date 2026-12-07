@@ -1,22 +1,21 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag, Star } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, ShoppingBag } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { catalogApi, storeApi } from '@/api/catalog'
+import { Link } from 'react-router-dom'
+import { catalogApi } from '@/api/catalog'
 import { ProductArt } from '@/components/ProductArt'
 import { Seo } from '@/components/Seo'
 import { DoseLabel, DoseRow } from '@/components/ui/commerce'
 import { Skeleton } from '@/components/ui/feedback'
 import { Accordion } from '@/components/ui/overlay'
 import { useAddToCart } from '@/features/cart/useAddToCart'
-import { useCategories, useContent, useGoals, useSettings } from '@/hooks/queries'
+import { useContent, useGoals, useSettings } from '@/hooks/queries'
 import { StoreHeader } from '@/layouts/StoreHeader'
 import { useWishlist } from '@/store/wishlist'
 import type { Product } from '@/types'
 import { inStock, variantLabel } from '@/utils/catalog'
 import { cn } from '@/utils/cn'
-import { formatDate } from '@/utils/dates'
-import { categoryDose, doseVars, goalDeep, productDeep, productDose } from '@/utils/dose'
+import { goalDeep, productDeep, productDose } from '@/utils/dose'
 import { formatCOP } from '@/utils/format'
 import { waLink } from '@/utils/whatsapp'
 
@@ -32,6 +31,41 @@ type HomeOrder = 'destacados' | 'mas-vendidos' | 'novedades'
 async function homeProducts(orden: HomeOrder, limite: number) {
   const inStockPage = await catalogApi.products({ orden, limite, stock: true })
   return inStockPage.items.length ? inStockPage : catalogApi.products({ orden, limite })
+}
+
+/**
+ * Productos fijos del home, tal como en el diseño (por slug, iguales en el catálogo y en la API).
+ * Si alguno deja de existir se omite; si no queda ninguno, la sección vuelve al orden del panel.
+ */
+const HOME_PICKS = {
+  hero: [
+    'goli-immune-gomitas',
+    'goli-sleep-gomitas',
+    'olly-undeniable-beauty',
+    'vitafusion-multivites-gomitas',
+    'goli-ashwagandha-gomitas',
+  ],
+  best: ['olly-hello-happy', 'olly-undeniable-beauty', 'vitafusion-omega-3-gomitas'],
+  fresh: [
+    'goli-ashwagandha-gomitas',
+    'vitafusion-multivites-gomitas',
+    'goli-immune-gomitas',
+    'olly-multivitaminico-mujer',
+  ],
+  order: ['olly-multivitaminico-mujer'],
+}
+/** Frasco que representa cada objetivo en el carrusel. */
+const GOAL_PICKS: Record<string, string> = {
+  defensas: 'goli-immune-gomitas',
+  descanso: 'goli-sleep-gomitas',
+  'piel-y-cabello': 'olly-undeniable-beauty',
+  energia: 'vitafusion-multivites-gomitas',
+}
+
+async function pickedProducts(slugs: string[], fallback: HomeOrder) {
+  const found = await Promise.allSettled(slugs.map((slug) => catalogApi.product(slug)))
+  const items: Product[] = found.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  return items.length ? items : (await homeProducts(fallback, slugs.length)).items
 }
 
 const fromPrice = (p: Product) => Math.min(...p.variants.map((v) => v.price))
@@ -101,8 +135,6 @@ const VERDE = '#2E7D4F'
 const MENTA = '#DDF0E3'
 const AZUL = '#1F6FB0'
 const CELESTE = '#DCEBF7'
-const CREMA = '#FFF3E6'
-const DURAZNO = '#FCE3D3'
 const TINTA = '#2A1F33'
 
 const WAVE =
@@ -369,26 +401,20 @@ function Showcase({ products, total, brands }: { products: Product[]; total?: nu
 }
 
 function Hero({ showGoals }: { showGoals: boolean }) {
-  const navigate = useNavigate()
-  const [q, setQ] = useState('')
   const featured = useQuery({
-    queryKey: ['products', 'home', 'destacados'],
-    queryFn: () => homeProducts('destacados', 5),
+    queryKey: ['products', 'home', 'picks', 'hero'],
+    queryFn: () => pickedProducts(HOME_PICKS.hero, 'destacados'),
   })
   const stats = useQuery({
     queryKey: ['products', 'home', 'stats'],
     queryFn: () => catalogApi.products({ limite: 1 }),
   })
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    navigate(q.trim() ? `/tienda?q=${encodeURIComponent(q.trim())}` : '/tienda')
-  }
 
   return (
     <div className="px-2 pt-2 md:px-4 md:pt-4">
-      {featured.data?.items.length ? (
+      {featured.data?.length ? (
         <Showcase
-          products={featured.data.items}
+          products={featured.data}
           total={stats.data?.total}
           brands={stats.data?.facets.brands.length}
         />
@@ -400,64 +426,11 @@ function Hero({ showGoals }: { showGoals: boolean }) {
       ) : (
         <div className="h-8 rounded-b-hero" style={{ backgroundColor: LILA }} />
       )}
-      <form onSubmit={submit} role="search" className="mx-auto mt-8 flex max-w-2xl gap-2 px-2">
-        <label htmlFor="hero-q" className="sr-only">
-          Buscar productos
-        </label>
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-tinta-muted"
-            aria-hidden
-          />
-          <input
-            id="hero-q"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Busca vitamina C, magnesio, melatonina…"
-            className="h-14 w-full rounded-full border-2 border-tinta bg-white pl-12 pr-4 text-base text-tinta placeholder:text-tinta-muted"
-          />
-        </div>
-        <button
-          type="submit"
-          className="h-14 shrink-0 rounded-full bg-tinta px-7 font-bold text-white hover:bg-tinta-soft"
-        >
-          Buscar
-        </button>
-      </form>
     </div>
   )
 }
 
 /* ------------------------------------------------------------------ Secciones */
-
-function Promo() {
-  const content = useContent()
-  const promo = content.data?.promo
-  // Mientras carga se reserva el espacio para que el resto de la página no salte.
-  if (content.isPending)
-    return (
-      <div className="landing-container mt-10">
-        <Skeleton className="h-36 rounded-panel" />
-      </div>
-    )
-  if (!promo) return null
-  return (
-    <section className="landing-container mb-6 mt-10">
-      <Link
-        to={promo.href}
-        className="flex flex-col justify-between gap-4 rounded-panel bg-limon p-7 text-tinta hover:brightness-[.97] md:flex-row md:items-center md:p-10"
-      >
-        <div>
-          <h2 className="landing-title text-3xl md:text-4xl">{promo.title}</h2>
-          <p className="mt-2 max-w-2xl text-lg">{promo.text}</p>
-        </div>
-        <p className="shrink-0 rounded-full bg-tinta px-5 py-2.5 font-bold text-white">
-          Hasta el {formatDate(promo.endsAt)}
-        </p>
-      </Link>
-    </section>
-  )
-}
 
 /**
  * Frase e ingredientes por objetivo. El panel solo guarda el nombre del objetivo; si el administrador crea
@@ -511,6 +484,10 @@ function GoalsCarousel() {
   const n = list.length
 
   // Un producto y el total por objetivo, para la foto y el "Ver productos (N)".
+  const goalPicks = useQuery({
+    queryKey: ['products', 'home', 'picks', 'goals'],
+    queryFn: () => pickedProducts(Object.values(GOAL_PICKS), 'destacados'),
+  })
   const perGoal = useQueries({
     queries: list.map((g) => ({
       queryKey: ['products', 'home', 'goal', g.slug],
@@ -537,6 +514,8 @@ function GoalsCarousel() {
   const ink = inkOf(hue)
   const text = GOAL_COPY[g.slug] ?? GENERIC_COPY
   const pick = (k: number): Product | undefined => {
+    const fixed = goalPicks.data?.find((p) => p.slug === GOAL_PICKS[list[k].slug])
+    if (fixed) return fixed
     const items = perGoal[k]?.data?.items ?? []
     return items.find((p) => p.images[0]) ?? items[0]
   }
@@ -714,39 +693,6 @@ function GoalsCarousel() {
   )
 }
 
-function Categories() {
-  const cats = useCategories()
-  if (!cats.data?.length) return null
-  return (
-    <Band tone={CREMA} aria-labelledby="categorias-t">
-      <SectionHead id="categorias-t" title="Categorías" />
-      <ul className="flex flex-wrap gap-3">
-        {cats.data.map((c) => {
-          const d = categoryDose(c.slug)
-          return (
-            <li key={c.id}>
-              <Link
-                to={`/tienda/${c.slug}`}
-                style={doseVars(d)}
-                className="group flex items-center gap-3 rounded-full border-[1.5px] border-transparent bg-white py-2 pl-2 pr-6 text-tinta shadow-[0_2px_0_rgba(42,31,51,.06)] hover:border-tinta"
-              >
-                <span className="dose-soft flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                  {c.image ? (
-                    <img src={c.image} alt="" className="h-full w-full object-cover" loading="lazy" />
-                  ) : (
-                    <ProductArt name="" brand="" categorySlug={c.slug} dose={d} className="h-[80%] w-[80%]" />
-                  )}
-                </span>
-                <span className="text-lg font-bold">{c.name}</span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </Band>
-  )
-}
-
 function RowSkeleton({ tall }: { tall?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
@@ -761,8 +707,8 @@ function RowSkeleton({ tall }: { tall?: boolean }) {
 function BestSellers({ joined }: { joined: boolean }) {
   const goalName = useGoalName()
   const q = useQuery({
-    queryKey: ['products', 'home', 'mas-vendidos'],
-    queryFn: () => homeProducts('mas-vendidos', 4),
+    queryKey: ['products', 'home', 'picks', 'best'],
+    queryFn: () => pickedProducts(HOME_PICKS.best, 'mas-vendidos'),
   })
   return (
     <Band
@@ -778,8 +724,8 @@ function BestSellers({ joined }: { joined: boolean }) {
         action={<SeeAll to="/tienda?orden=mas-vendidos" dark />}
       />
       {q.data ? (
-        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-          {q.data.items.map((p) => {
+        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+          {q.data.map((p) => {
             const hue = productDeep(p)
             return (
               <li key={p.id} className="flex flex-col items-center gap-5 text-center">
@@ -914,8 +860,8 @@ function NewArrivalCard({ product }: { product: Product }) {
 
 function NewArrivals({ joined }: { joined: boolean }) {
   const q = useQuery({
-    queryKey: ['products', 'home', 'novedades'],
-    queryFn: () => homeProducts('novedades', 4),
+    queryKey: ['products', 'home', 'picks', 'fresh'],
+    queryFn: () => pickedProducts(HOME_PICKS.fresh, 'novedades'),
   })
   return (
     <Band
@@ -933,7 +879,7 @@ function NewArrivals({ joined }: { joined: boolean }) {
       />
       {q.data ? (
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {q.data.items.map((p) => (
+          {q.data.map((p) => (
             <li key={p.id} className="flex">
               <NewArrivalCard product={p} />
             </li>
@@ -1025,10 +971,10 @@ function HowToBuy({ joined }: { joined: boolean }) {
 function OrderRequest() {
   const { settings } = useSettings()
   const featured = useQuery({
-    queryKey: ['products', 'home', 'destacados'],
-    queryFn: () => homeProducts('destacados', 5),
+    queryKey: ['products', 'home', 'picks', 'order'],
+    queryFn: () => pickedProducts(HOME_PICKS.order, 'destacados'),
   })
-  const pic = featured.data?.items.find((p) => p.images[0]) ?? featured.data?.items[0]
+  const pic = featured.data?.find((p) => p.images[0]) ?? featured.data?.[0]
   const form = useRef<HTMLFormElement>(null)
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -1100,37 +1046,6 @@ function OrderRequest() {
   )
 }
 
-function Reviews() {
-  const reviews = useQuery({ queryKey: ['reviews', 'home'], queryFn: () => storeApi.reviews(undefined, 6) })
-  if (!reviews.data?.length) return null
-  return (
-    <Band tone={DURAZNO} aria-labelledby="resenas-t">
-      <SectionHead id="resenas-t" title="Reseñas de pedidos entregados" />
-      <ul className="grid gap-5 md:grid-cols-3">
-        {reviews.data.map((r) => (
-          <li key={r.id} className="rounded-3xl bg-white p-6 text-tinta">
-            <p className="flex gap-0.5" aria-label={`${r.rating} de 5 estrellas`}>
-              {[1, 2, 3, 4, 5].map((k) => (
-                <Star
-                  key={k}
-                  className={
-                    k <= r.rating ? 'h-4 w-4 fill-[#F2B705] text-[#F2B705]' : 'h-4 w-4 text-tinta/25'
-                  }
-                  aria-hidden
-                />
-              ))}
-            </p>
-            <p className="mt-3 text-[17px] leading-relaxed">{r.text}</p>
-            <p className="mt-3 text-sm text-tinta-soft">
-              {r.name}, {r.city} · compró {r.productName}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </Band>
-  )
-}
-
 function Faqs({ joined }: { joined: boolean }) {
   const content = useContent()
   const { settings } = useSettings()
@@ -1179,13 +1094,10 @@ export default function HomePage() {
         path="/"
       />
       <Hero showGoals={sections?.goals !== false} />
-      <Promo />
-      <Categories />
       {best && <BestSellers joined={fresh} />}
       {fresh && <NewArrivals joined={best} />}
       <HowToBuy joined={faqs} />
       <Faqs joined />
-      {sections?.reviews !== false && <Reviews />}
       <OrderRequest />
     </div>
   )
