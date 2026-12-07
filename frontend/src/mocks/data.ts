@@ -295,10 +295,23 @@ export function seedProducts(): Product[] {
 /**
  * Catálogo real de vitaminas (fichas de las páginas oficiales de cada marca, ver docs/catalogo/).
  * Activos, con INVIMA pendiente y el precio sugerido de docs/catalogo/precios.json (mercado colombiano).
- * Stock 0 hasta que el cliente lo cargue en el panel: se ven como "Agotado". Una variante por presentación.
+ * Stock inicial de 1 unidad por presentación (ver INITIAL_STOCK). Una variante por presentación.
  */
 /** Precio provisional de las primeras versiones del catálogo; las bases guardadas con él se actualizan. */
 export const CATALOG_PRICE_PENDING = 1
+
+/**
+ * Stock inicial del catálogo: 1 unidad por presentación, en un lote "INICIAL" que vence en un año.
+ * El cliente ajusta cantidades y vencimientos reales en el panel (Inventario).
+ */
+export const INITIAL_STOCK = 1
+export const INITIAL_LOT_CODE = 'INICIAL'
+export const initialLot = (variantId: string) => ({
+  id: `${variantId}l0`,
+  code: INITIAL_LOT_CODE,
+  expiresAt: iso(365 * day),
+  quantity: INITIAL_STOCK,
+})
 
 export function catalogProducts(): Product[] {
   return catalogoVitaminas.map((e, i) => {
@@ -326,9 +339,9 @@ export function catalogProducts(): Product[] {
         sku: `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`,
         size,
         price: e.prices[j] ?? CATALOG_PRICE_PENDING,
-        stock: 0,
+        stock: INITIAL_STOCK,
         weightGrams: 300,
-        lots: [],
+        lots: [initialLot(`${id}v${j + 1}`)],
       })),
       active: true,
       featured: false,

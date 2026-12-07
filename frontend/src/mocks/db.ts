@@ -15,6 +15,8 @@ import type {
 import { isExpired, releasesStock } from '@/utils/orders'
 import {
   CATALOG_PRICE_PENDING,
+  INITIAL_STOCK,
+  initialLot,
   catalogProducts,
   categories,
   goals,
@@ -47,6 +49,8 @@ export interface Db {
   sessionUserId: string | null
   /** Enlaces de recuperación de contraseña. Opcional: las bases guardadas antes no lo tienen. */
   resetTokens?: { token: string; userId: string; expiresAt: string; used: boolean }[]
+  /** Ya se cargó el stock inicial (1 por presentación). Las bases anteriores no lo tienen. */
+  initialStock?: boolean
 }
 
 const KEY = 'hd-mock-db-v1'
@@ -73,6 +77,7 @@ function fresh(): Db {
     movements: [],
     seq: { order: orders.length, id: 1000 },
     sessionUserId: null,
+    initialStock: true,
   }
 }
 
@@ -92,6 +97,15 @@ function withCatalog(saved: Db): Db {
     if (v.price === CATALOG_PRICE_PENDING && price.has(v.sku)) v.price = price.get(v.sku)!
   const slugs = new Set(saved.products.map((p) => p.slug))
   saved.products.push(...catalog.filter((p) => !slugs.has(p.slug)))
+  // Una sola vez: las presentaciones sin stock ni lotes reciben el stock inicial.
+  if (!saved.initialStock) {
+    for (const v of saved.products.flatMap((p) => p.variants))
+      if (v.stock === 0 && !v.lots?.length) {
+        v.stock = INITIAL_STOCK
+        v.lots = [initialLot(v.id)]
+      }
+    saved.initialStock = true
+  }
   return saved
 }
 

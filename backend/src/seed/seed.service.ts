@@ -147,9 +147,13 @@ export class SeedService implements OnApplicationBootstrap {
                   sku: catalogSku(i, position),
                   size,
                   price: e.prices[position] ?? CATALOG_PRICE_PENDING,
-                  stock: 0,
+                  // Stock inicial: 1 unidad en un lote "INICIAL" que vence en un año (se ajusta en el panel).
+                  stock: 1,
                   weightGrams: 300,
                   position,
+                  lots: {
+                    create: [{ code: 'INICIAL', expiresAt: new Date(Date.now() + 365 * 86_400_000), quantity: 1 }],
+                  },
                 })),
               },
             },

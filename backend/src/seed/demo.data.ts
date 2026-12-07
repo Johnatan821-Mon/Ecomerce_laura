@@ -261,9 +261,10 @@ export function catalogProducts(): Product[] {
         sku: `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`,
         size,
         price: e.prices[j] ?? 1,
-        stock: 0,
+        // Stock inicial: 1 unidad en un lote "INICIAL" que vence en un año.
+        stock: 1,
         weightGrams: 300,
-        lots: [],
+        lots: [{ id: `${id}v${j + 1}l0`, code: 'INICIAL', expiresAt: iso(365 * day), quantity: 1 }],
       })),
       active: true,
       featured: false,
