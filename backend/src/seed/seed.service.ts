@@ -7,6 +7,7 @@ import { CONFIG_KEYS } from '../store/store-config.js';
 import { catalogoVitaminas } from './catalogo-vitaminas.js';
 import {
   INVIMA_PENDING,
+  catalogProducts,
   categories,
   goals,
   seedContent,
@@ -18,15 +19,18 @@ import {
   seedZones,
 } from './demo.data.js';
 
+/** Precio provisional de las primeras versiones del catálogo (la base exige precio > 0). */
+const CATALOG_PRICE_PENDING = 1;
 const catalogSku = (i: number, j: number) => `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`;
 
 /**
  * Al arrancar:
  *  1. Configuración y contenido de la tienda: si no existen, los textos provisionales (la tienda no abre sin ellos).
  *  2. Administrador inicial (ADMIN_EMAIL + ADMIN_PASSWORD) si todavía no hay ninguno.
- *  3. Con SEED_DEMO_DATA y la base sin productos: los datos de ejemplo del backend simulado del frontend.
- *  4. Con SEED_CATALOG: los productos del catálogo de vitaminas cuyo slug o SKU aún no existe. Nunca actualiza
- *     los que ya están, así lo que el cliente edite en el panel (precio, stock, INVIMA, fotos) se conserva.
+ *  3. Con SEED_DEMO_DATA y la base sin productos: usuarios, pedidos y demás datos de ejemplo del frontend, con el
+ *     catálogo real (en las pruebas e2e, con los productos ficticios).
+ *  4. Con SEED_CATALOG: los productos del catálogo de vitaminas cuyo slug o SKU aún no existe, con el precio
+ *     sugerido. De los que ya están solo cambia el precio provisional de $1; lo que el cliente edite se conserva.
  * Todo es idempotente: reiniciar la API no duplica nada.
  */
 @Injectable()
@@ -78,6 +82,14 @@ export class SeedService implements OnApplicationBootstrap {
   }
 
   private async ensureCatalog() {
+    // Los que se sembraron con el precio provisional de $1 reciben el sugerido; un precio editado no se toca.
+    for (const [i, e] of catalogoVitaminas.entries())
+      for (const [j, price] of e.prices.entries())
+        await this.prisma.variant.updateMany({
+          where: { sku: catalogSku(i, j), price: CATALOG_PRICE_PENDING },
+          data: { price },
+        });
+
     const slugs = new Set((await this.prisma.product.findMany({ select: { slug: true } })).map((p) => p.slug));
     const skus = new Set((await this.prisma.variant.findMany({ select: { sku: true } })).map((v) => v.sku));
     // Por slug o por SKU: si el cliente le cambió el slug a un producto del catálogo, no se vuelve a crear.
@@ -134,7 +146,7 @@ export class SeedService implements OnApplicationBootstrap {
                 create: sizes.map((size, position) => ({
                   sku: catalogSku(i, position),
                   size,
-                  price: 1, // provisional: la base exige precio > 0; con stock 0 no se puede pedir
+                  price: e.prices[position] ?? CATALOG_PRICE_PENDING,
                   stock: 0,
                   weightGrams: 300,
                   position,
@@ -151,7 +163,8 @@ export class SeedService implements OnApplicationBootstrap {
 
   private async seedDemo() {
     const passwordHash = await this.passwords.hash(this.env.SEED_DEMO_PASSWORD);
-    const products = seedProducts();
+    // Las pruebas e2e usan los productos ficticios (stock y precios fijos); la demo, el catálogo real.
+    const products = this.env.NODE_ENV === 'test' ? seedProducts() : catalogProducts();
     const orders = seedOrders(products);
 
     await this.prisma.$transaction(

@@ -5,7 +5,8 @@ import { cn } from '@/utils/cn'
 import { doseVars, productDose } from '@/utils/dose'
 
 /**
- * Foto del producto sobre el halo de su color. Sin foto (plan §8), el envase ilustrado.
+ * Foto del producto completa (sin recortar) sobre fondo blanco, como en los marketplaces: las fotos son
+ * frascos recortados. Sin foto (plan §8), el envase ilustrado sobre el halo de su color.
  * `product` es opcional: las categorías sin foto usan la cápsula de marca.
  */
 export function ProductImage({
@@ -24,8 +25,12 @@ export function ProductImage({
   const dose = product ? productDose(product) : null
   return (
     <div
-      className={cn('dose-halo flex h-full w-full items-center justify-center', className)}
-      style={dose ? doseVars(dose) : undefined}
+      className={cn(
+        'flex h-full w-full items-center justify-center',
+        src ? 'bg-white' : 'dose-halo',
+        className,
+      )}
+      style={dose && !src ? doseVars(dose) : undefined}
     >
       {src ? (
         <img
@@ -33,7 +38,7 @@ export function ProductImage({
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain p-[8%]"
         />
       ) : product && dose ? (
         <ProductArt

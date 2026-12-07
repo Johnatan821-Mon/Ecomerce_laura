@@ -31,6 +31,40 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   )
 }
 
+type HomeOrder = 'destacados' | 'mas-vendidos' | 'novedades'
+
+/** Primero los que tienen stock; si todavía no hay ninguno (catálogo recién cargado), los mismos sin filtrar. */
+async function homeProducts(orden: HomeOrder, limite: number) {
+  const inStock = await catalogApi.products({ orden, limite, stock: true })
+  return inStock.items.length ? inStock : catalogApi.products({ orden, limite })
+}
+
+/** Foto del producto si la tiene; si no, el envase ilustrado. */
+function ShowcaseArt({
+  product,
+  className,
+  thumb,
+}: {
+  product: Product
+  className?: string
+  thumb?: boolean
+}) {
+  const src = product.images[0]
+  if (src)
+    return (
+      <img src={src} alt="" className={cn('object-contain', className)} loading={thumb ? 'lazy' : 'eager'} />
+    )
+  return (
+    <ProductArt
+      name={thumb ? '' : product.name}
+      brand={thumb ? '' : product.brand}
+      categorySlug={product.categorySlug}
+      dose={productDose(product)}
+      className={className}
+    />
+  )
+}
+
 /** Vitrina: el panel toma el color del producto destacado; la persona cambia de producto con las miniaturas. */
 function Showcase({ products }: { products: Product[] }) {
   const content = useContent()
@@ -77,12 +111,9 @@ function Showcase({ products }: { products: Product[] }) {
         </div>
 
         <div className="relative mx-auto aspect-square w-full max-w-md">
-          <ProductArt
+          <ShowcaseArt
             key={p.id}
-            name={p.name}
-            brand={p.brand}
-            categorySlug={p.categorySlug}
-            dose={dose}
+            product={p}
             className="h-full w-full animate-rise-in drop-shadow-[0_24px_30px_rgba(18,61,45,.28)]"
           />
           <ul className="absolute right-0 top-6 flex flex-col items-end gap-2" aria-label={`Sobre ${p.name}`}>
@@ -115,13 +146,7 @@ function Showcase({ products }: { products: Product[] }) {
                   n === i ? 'ring-4 ring-current' : 'opacity-80',
                 )}
               >
-                <ProductArt
-                  name=""
-                  brand=""
-                  categorySlug={x.categorySlug}
-                  dose={productDose(x)}
-                  className="h-16 w-16"
-                />
+                <ShowcaseArt product={x} thumb className="h-16 w-16" />
               </button>
             </li>
           ))}
@@ -136,7 +161,7 @@ function Hero() {
   const [q, setQ] = useState('')
   const featured = useQuery({
     queryKey: ['products', 'home', 'destacados'],
-    queryFn: () => catalogApi.products({ orden: 'destacados', limite: 6, stock: true }),
+    queryFn: () => homeProducts('destacados', 6),
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -273,7 +298,7 @@ function ProductRow({
 }) {
   const q = useQuery({
     queryKey: ['products', 'home', orden],
-    queryFn: () => catalogApi.products({ orden, limite: 4, stock: true }),
+    queryFn: () => homeProducts(orden, 4),
   })
   return (
     <Block

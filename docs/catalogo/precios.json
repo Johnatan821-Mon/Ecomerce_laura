@@ -1,0 +1,217 @@
+{
+  "_leeme": [
+    "Precios de venta sugeridos en COP, uno por presentación (mismo orden que \"presentaciones\" en productos.json).",
+    "Mediana de lo publicado en Mercado Libre Colombia el 6 de diciembre de 2026 para ese producto y tamaño (con 2 avisos, el más bajo), redondeada a ...900.",
+    "Los de \"estimados\" no tenían aviso con ese tamaño exacto: se fijaron comparando con productos parecidos de la misma marca.",
+    "Son una referencia de mercado; el precio final lo define el cliente en el panel."
+  ],
+  "estimados": [
+    "goli-ashwagandha-gomitas",
+    "goli-sleep-gomitas",
+    "members-mark-complejo-b",
+    "members-mark-multivitaminico-ninos-gomitas",
+    "nature-made-melatonina-10mg-gomitas",
+    "nature-made-sauco-vitamina-c-zinc-gomitas",
+    "nature-made-vitamina-c-masticable-500mg",
+    "nature-made-vitamina-d3-gomitas",
+    "natures-bounty-sleep-10mg-gomitas",
+    "olly-sleep-gomitas",
+    "vitafusion-melatonina-5mg-gomitas"
+  ],
+  "precios": {
+    "nature-made-vitamina-d3-2000ui-softgels": [
+      56900,
+      162900
+    ],
+    "nature-made-vitamina-d3-5000ui-softgels": [
+      103900,
+      109900
+    ],
+    "nature-made-vitamina-d3-k2-softgels": [
+      101900
+    ],
+    "nature-made-magnesio-glicinato-capsulas": [
+      89900
+    ],
+    "nature-made-magnesio-glicinato-gomitas": [
+      127900
+    ],
+    "nature-made-magnesio-400mg-softgels": [
+      89900
+    ],
+    "nature-made-vitamina-b12-1000mcg": [
+      97900
+    ],
+    "nature-made-super-b-complex-softgels": [
+      87900
+    ],
+    "nature-made-multivitaminico-mujer-50": [
+      49900
+    ],
+    "nature-made-multivitaminico-hombre": [
+      104900
+    ],
+    "nature-made-zinc-30mg": [
+      86900
+    ],
+    "nature-made-curcuma-1000mg": [
+      142900
+    ],
+    "nature-made-vitamina-d3-gomitas": [
+      64900,
+      99900
+    ],
+    "nature-made-prenatal-multi-dha": [
+      122900,
+      132900
+    ],
+    "nature-made-omega-3-aceite-pescado-1200mg": [
+      165900,
+      200900
+    ],
+    "nature-made-melatonina-10mg-gomitas": [
+      99900,
+      129900
+    ],
+    "nature-made-sauco-vitamina-c-zinc-gomitas": [
+      89900,
+      119900
+    ],
+    "nature-made-ashwagandha-gomitas": [
+      110900
+    ],
+    "nature-made-biotina-5000mcg": [
+      105900
+    ],
+    "nature-made-calcio-600mg-d3": [
+      87900
+    ],
+    "nature-made-vitamina-c-masticable-500mg": [
+      98900,
+      129900
+    ],
+    "nature-made-multivitaminico-adulto-gomitas": [
+      118900
+    ],
+    "nature-made-coq10-200mg": [
+      167900
+    ],
+    "nature-made-hierro-tabletas": [
+      77900
+    ],
+    "natures-bounty-sleep-10mg-gomitas": [
+      119900
+    ],
+    "natures-bounty-cabello-piel-unas-hialuronico": [
+      46900
+    ],
+    "natures-bounty-magnesio-glicinato-gomitas": [
+      114900
+    ],
+    "natures-bounty-magnesio-citrato": [
+      104900
+    ],
+    "natures-bounty-multivitaminico-adulto-gomitas": [
+      87900
+    ],
+    "natures-bounty-vinagre-manzana-gomitas": [
+      77900
+    ],
+    "natures-bounty-biotina-gomitas": [
+      128900
+    ],
+    "natures-bounty-coq10-200mg-gomitas": [
+      106900
+    ],
+    "natures-bounty-hierro-suave": [
+      78900
+    ],
+    "natures-bounty-vitamina-c-gomitas": [
+      79900
+    ],
+    "natures-bounty-vitamina-d-gomitas": [
+      93900
+    ],
+    "natures-bounty-k2-d3-capsulas": [
+      48900
+    ],
+    "members-mark-multivitaminico-adulto-gomitas": [
+      120900
+    ],
+    "members-mark-multivitaminico-hombre-50": [
+      159900
+    ],
+    "members-mark-multivitaminico-mujer-50": [
+      133900
+    ],
+    "members-mark-vitamina-d3-5000ui": [
+      99900
+    ],
+    "members-mark-vitamina-b12-5000mcg": [
+      146900
+    ],
+    "members-mark-vitamina-k2-d3": [
+      135900
+    ],
+    "members-mark-vitamina-c-bioflavonoides": [
+      120900
+    ],
+    "members-mark-complejo-b": [
+      109900
+    ],
+    "members-mark-multivitaminico-ninos-gomitas": [
+      129900
+    ],
+    "members-mark-calcio-d3": [
+      116900
+    ],
+    "olly-sleep-gomitas": [
+      109900,
+      139900
+    ],
+    "olly-multivitaminico-mujer": [
+      86900,
+      154900
+    ],
+    "olly-probiotico-prebiotico": [
+      128900,
+      160900
+    ],
+    "olly-undeniable-beauty": [
+      94900
+    ],
+    "olly-hello-happy": [
+      124900
+    ],
+    "goli-ashwagandha-gomitas": [
+      109900
+    ],
+    "goli-vinagre-manzana-gomitas": [
+      109900
+    ],
+    "goli-sleep-gomitas": [
+      109900
+    ],
+    "goli-immune-gomitas": [
+      100900
+    ],
+    "vitafusion-multivites-gomitas": [
+      102900
+    ],
+    "vitafusion-vitamina-c-gomitas": [
+      115900
+    ],
+    "vitafusion-omega-3-gomitas": [
+      107900
+    ],
+    "vitafusion-melatonina-5mg-gomitas": [
+      99900
+    ],
+    "vitafusion-multivitaminico-hombre-gomitas": [
+      97900
+    ],
+    "vitafusion-cabello-piel-unas-gomitas": [
+      132900
+    ]
+  }
+}

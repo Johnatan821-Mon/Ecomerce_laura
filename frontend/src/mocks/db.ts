@@ -14,6 +14,7 @@ import type {
 } from '@/types'
 import { isExpired, releasesStock } from '@/utils/orders'
 import {
+  CATALOG_PRICE_PENDING,
   catalogProducts,
   categories,
   goals,
@@ -50,8 +51,11 @@ export interface Db {
 
 const KEY = 'hd-mock-db-v1'
 
+/** En las pruebas automáticas se suman los productos ficticios, que tienen stock y precios fijos. */
+const demoProducts = () => (import.meta.env.MODE === 'test' ? seedProducts() : [])
+
 function fresh(): Db {
-  const products = [...seedProducts(), ...catalogProducts()]
+  const products = [...demoProducts(), ...catalogProducts()]
   const orders = seedOrders(products)
   return {
     products,
@@ -72,10 +76,22 @@ function fresh(): Db {
   }
 }
 
-/** Agrega a una base guardada los productos del catálogo que aún no tiene (por slug), sin tocar los demás. */
+/**
+ * Agrega a una base guardada los productos del catálogo que aún no tiene (por slug). A los que ya tiene solo
+ * les pone el precio sugerido si siguen con el provisional de $1; lo demás que se haya editado no se toca.
+ * Quita los productos ficticios de las versiones anteriores (Marca A, Marca B…).
+ */
 function withCatalog(saved: Db): Db {
+  if (import.meta.env.MODE !== 'test') {
+    const demo = new Set(seedProducts().map((p) => p.slug))
+    saved.products = saved.products.filter((p) => !demo.has(p.slug))
+  }
+  const catalog = catalogProducts()
+  const price = new Map(catalog.flatMap((p) => p.variants.map((v) => [v.sku, v.price] as const)))
+  for (const v of saved.products.flatMap((p) => p.variants))
+    if (v.price === CATALOG_PRICE_PENDING && price.has(v.sku)) v.price = price.get(v.sku)!
   const slugs = new Set(saved.products.map((p) => p.slug))
-  saved.products.push(...catalogProducts().filter((p) => !slugs.has(p.slug)))
+  saved.products.push(...catalog.filter((p) => !slugs.has(p.slug)))
   return saved
 }
 

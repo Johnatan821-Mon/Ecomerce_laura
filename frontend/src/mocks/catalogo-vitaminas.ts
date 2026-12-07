@@ -17,6 +17,8 @@ export interface CatalogEntry {
   images: string[]
   /** Presentaciones del frasco: cada una es una variante. */
   sizes: string[]
+  /** Precio sugerido en COP de cada presentación (docs/catalogo/precios.json). */
+  prices: number[]
 }
 
 export const catalogoVitaminas: CatalogEntry[] = [
@@ -46,6 +48,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-d3-2000ui-softgels.webp'],
     sizes: ['90 cápsulas blandas', '250 cápsulas blandas'],
+    prices: [56900, 162900],
   },
   {
     slug: 'nature-made-vitamina-d3-5000ui-softgels',
@@ -76,6 +79,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-d3-5000ui-softgels.webp'],
     sizes: ['90 cápsulas blandas', '180 cápsulas blandas'],
+    prices: [103900, 109900],
   },
   {
     slug: 'nature-made-vitamina-d3-k2-softgels',
@@ -109,6 +113,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-d3-k2-softgels.webp'],
     sizes: ['30 cápsulas blandas'],
+    prices: [101900],
   },
   {
     slug: 'nature-made-magnesio-glicinato-capsulas',
@@ -136,6 +141,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-magnesio-glicinato-capsulas.webp'],
     sizes: ['60 cápsulas'],
+    prices: [89900],
   },
   {
     slug: 'nature-made-magnesio-glicinato-gomitas',
@@ -163,6 +169,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-magnesio-glicinato-gomitas.webp'],
     sizes: ['40 gomitas'],
+    prices: [127900],
   },
   {
     slug: 'nature-made-magnesio-400mg-softgels',
@@ -191,6 +198,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-magnesio-400mg-softgels.webp'],
     sizes: ['60 cápsulas blandas'],
+    prices: [89900],
   },
   {
     slug: 'nature-made-vitamina-b12-1000mcg',
@@ -219,6 +227,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-b12-1000mcg.webp'],
     sizes: ['50 tabletas'],
+    prices: [97900],
   },
   {
     slug: 'nature-made-super-b-complex-softgels',
@@ -242,6 +251,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     servingSize: '1 cápsula blanda',
     images: ['/productos/nature-made-super-b-complex-softgels.webp'],
     sizes: ['60 cápsulas blandas'],
+    prices: [87900],
   },
   {
     slug: 'nature-made-multivitaminico-mujer-50',
@@ -356,6 +366,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-multivitaminico-mujer-50.webp'],
     sizes: ['90 tabletas'],
+    prices: [49900],
   },
   {
     slug: 'nature-made-multivitaminico-hombre',
@@ -473,6 +484,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-multivitaminico-hombre.webp'],
     sizes: ['90 tabletas'],
+    prices: [104900],
   },
   {
     slug: 'nature-made-zinc-30mg',
@@ -501,6 +513,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-zinc-30mg.webp'],
     sizes: ['100 tabletas'],
+    prices: [86900],
   },
   {
     slug: 'nature-made-curcuma-1000mg',
@@ -545,6 +558,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-curcuma-1000mg.webp'],
     sizes: ['60 cápsulas'],
+    prices: [142900],
   },
   {
     slug: 'nature-made-vitamina-d3-gomitas',
@@ -572,6 +586,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-d3-gomitas.webp'],
     sizes: ['90 gomitas', '150 gomitas'],
+    prices: [64900, 99900],
   },
   {
     slug: 'nature-made-prenatal-multi-dha',
@@ -675,6 +690,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-prenatal-multi-dha.webp'],
     sizes: ['60 cápsulas blandas', '90 cápsulas blandas'],
+    prices: [122900, 132900],
   },
   {
     slug: 'nature-made-omega-3-aceite-pescado-1200mg',
@@ -713,6 +729,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-omega-3-aceite-pescado-1200mg.webp'],
     sizes: ['60 cápsulas blandas', '200 cápsulas blandas'],
+    prices: [165900, 200900],
   },
   {
     slug: 'nature-made-melatonina-10mg-gomitas',
@@ -742,6 +759,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-melatonina-10mg-gomitas.webp'],
     sizes: ['70 gomitas', '120 gomitas'],
+    prices: [99900, 129900],
   },
   {
     slug: 'nature-made-sauco-vitamina-c-zinc-gomitas',
@@ -778,6 +796,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-sauco-vitamina-c-zinc-gomitas.webp'],
     sizes: ['60 gomitas', '100 gomitas'],
+    prices: [89900, 119900],
   },
   {
     slug: 'nature-made-ashwagandha-gomitas',
@@ -806,6 +825,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-ashwagandha-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [110900],
   },
   {
     slug: 'nature-made-biotina-5000mcg',
@@ -835,6 +855,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-biotina-5000mcg.webp'],
     sizes: ['120 cápsulas blandas'],
+    prices: [105900],
   },
   {
     slug: 'nature-made-calcio-600mg-d3',
@@ -867,6 +888,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-calcio-600mg-d3.webp'],
     sizes: ['100 cápsulas blandas'],
+    prices: [87900],
   },
   {
     slug: 'nature-made-vitamina-c-masticable-500mg',
@@ -895,6 +917,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-vitamina-c-masticable-500mg.webp'],
     sizes: ['60 tabletas', '150 tabletas'],
+    prices: [98900, 129900],
   },
   {
     slug: 'nature-made-multivitaminico-adulto-gomitas',
@@ -996,6 +1019,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-multivitaminico-adulto-gomitas.webp'],
     sizes: ['90 gomitas'],
+    prices: [118900],
   },
   {
     slug: 'nature-made-coq10-200mg',
@@ -1024,6 +1048,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-coq10-200mg.webp'],
     sizes: ['80 cápsulas blandas'],
+    prices: [167900],
   },
   {
     slug: 'nature-made-hierro-tabletas',
@@ -1052,6 +1077,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/nature-made-hierro-tabletas.webp'],
     sizes: ['180 tabletas'],
+    prices: [77900],
   },
   {
     slug: 'natures-bounty-sleep-10mg-gomitas',
@@ -1106,6 +1132,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-sleep-10mg-gomitas.webp'],
     sizes: ['140 gomitas'],
+    prices: [119900],
   },
   {
     slug: 'natures-bounty-cabello-piel-unas-hialuronico',
@@ -1180,6 +1207,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-cabello-piel-unas-hialuronico.webp'],
     sizes: ['80 gomitas'],
+    prices: [46900],
   },
   {
     slug: 'natures-bounty-magnesio-glicinato-gomitas',
@@ -1235,6 +1263,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-magnesio-glicinato-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [114900],
   },
   {
     slug: 'natures-bounty-magnesio-citrato',
@@ -1264,6 +1293,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-magnesio-citrato.webp'],
     sizes: ['90 cápsulas'],
+    prices: [104900],
   },
   {
     slug: 'natures-bounty-multivitaminico-adulto-gomitas',
@@ -1373,6 +1403,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-multivitaminico-adulto-gomitas.webp'],
     sizes: ['75 gomitas'],
+    prices: [87900],
   },
   {
     slug: 'natures-bounty-vinagre-manzana-gomitas',
@@ -1440,6 +1471,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-vinagre-manzana-gomitas.webp'],
     sizes: [],
+    prices: [77900],
   },
   {
     slug: 'natures-bounty-biotina-gomitas',
@@ -1490,6 +1522,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-biotina-gomitas.webp'],
     sizes: ['110 gomitas'],
+    prices: [128900],
   },
   {
     slug: 'natures-bounty-coq10-200mg-gomitas',
@@ -1543,6 +1576,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-coq10-200mg-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [106900],
   },
   {
     slug: 'natures-bounty-hierro-suave',
@@ -1588,6 +1622,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-hierro-suave.webp'],
     sizes: ['90 cápsulas'],
+    prices: [78900],
   },
   {
     slug: 'natures-bounty-vitamina-c-gomitas',
@@ -1644,6 +1679,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-vitamina-c-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [79900],
   },
   {
     slug: 'natures-bounty-vitamina-d-gomitas',
@@ -1694,6 +1730,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-vitamina-d-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [93900],
   },
   {
     slug: 'natures-bounty-k2-d3-capsulas',
@@ -1727,6 +1764,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/natures-bounty-k2-d3-capsulas.webp'],
     sizes: ['30 cápsulas'],
+    prices: [48900],
   },
   {
     slug: 'members-mark-multivitaminico-adulto-gomitas',
@@ -1841,6 +1879,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-multivitaminico-adulto-gomitas.webp'],
     sizes: ['260 gomitas'],
+    prices: [120900],
   },
   {
     slug: 'members-mark-multivitaminico-hombre-50',
@@ -2014,6 +2053,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-multivitaminico-hombre-50.webp'],
     sizes: ['275 tabletas'],
+    prices: [159900],
   },
   {
     slug: 'members-mark-multivitaminico-mujer-50',
@@ -2192,6 +2232,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-multivitaminico-mujer-50.webp'],
     sizes: ['275 tabletas'],
+    prices: [133900],
   },
   {
     slug: 'members-mark-vitamina-d3-5000ui',
@@ -2221,6 +2262,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-vitamina-d3-5000ui.webp'],
     sizes: ['400 cápsulas blandas'],
+    prices: [99900],
   },
   {
     slug: 'members-mark-vitamina-b12-5000mcg',
@@ -2250,6 +2292,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-vitamina-b12-5000mcg.webp'],
     sizes: ['300 tabletas'],
+    prices: [146900],
   },
   {
     slug: 'members-mark-vitamina-k2-d3',
@@ -2283,6 +2326,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-vitamina-k2-d3.webp'],
     sizes: ['150 cápsulas blandas'],
+    prices: [135900],
   },
   {
     slug: 'members-mark-vitamina-c-bioflavonoides',
@@ -2320,6 +2364,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-vitamina-c-bioflavonoides.webp'],
     sizes: ['500 tabletas'],
+    prices: [120900],
   },
   {
     slug: 'members-mark-complejo-b',
@@ -2400,6 +2445,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-complejo-b.webp'],
     sizes: ['300 tabletas'],
+    prices: [109900],
   },
   {
     slug: 'members-mark-multivitaminico-ninos-gomitas',
@@ -2509,6 +2555,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-multivitaminico-ninos-gomitas.webp'],
     sizes: ['300 gomitas'],
+    prices: [129900],
   },
   {
     slug: 'members-mark-calcio-d3',
@@ -2542,6 +2589,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/members-mark-calcio-d3.webp'],
     sizes: ['600 tabletas'],
+    prices: [116900],
   },
   {
     slug: 'olly-sleep-gomitas',
@@ -2616,6 +2664,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/olly-sleep-gomitas.webp'],
     sizes: ['50 gomitas (25 porciones)', '70 gomitas (35 porciones)'],
+    prices: [109900, 139900],
   },
   {
     slug: 'olly-multivitaminico-mujer',
@@ -2739,6 +2788,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/olly-multivitaminico-mujer.webp'],
     sizes: ['90 gomitas (45 porciones)', '130 gomitas (65 porciones)'],
+    prices: [86900, 154900],
   },
   {
     slug: 'olly-probiotico-prebiotico',
@@ -2803,6 +2853,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/olly-probiotico-prebiotico.webp'],
     sizes: ['30 gomitas', '60 gomitas'],
+    prices: [128900, 160900],
   },
   {
     slug: 'olly-undeniable-beauty',
@@ -2872,6 +2923,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/olly-undeniable-beauty.webp'],
     sizes: ['60 gomitas (30 porciones)'],
+    prices: [94900],
   },
   {
     slug: 'olly-hello-happy',
@@ -2926,6 +2978,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/olly-hello-happy.webp'],
     sizes: ['60 gomitas (30 porciones)'],
+    prices: [124900],
   },
   {
     slug: 'goli-ashwagandha-gomitas',
@@ -2948,6 +3001,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     servingSize: '2 gomitas',
     images: ['/productos/goli-ashwagandha-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [109900],
   },
   {
     slug: 'goli-vinagre-manzana-gomitas',
@@ -2998,6 +3052,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/goli-vinagre-manzana-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [109900],
   },
   {
     slug: 'goli-sleep-gomitas',
@@ -3060,6 +3115,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/goli-sleep-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [109900],
   },
   {
     slug: 'goli-immune-gomitas',
@@ -3121,6 +3177,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/goli-immune-gomitas.webp'],
     sizes: ['60 gomitas'],
+    prices: [100900],
   },
   {
     slug: 'vitafusion-multivites-gomitas',
@@ -3239,6 +3296,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-multivites-gomitas.webp'],
     sizes: ['150 gomitas (75 porciones)'],
+    prices: [102900],
   },
   {
     slug: 'vitafusion-vitamina-c-gomitas',
@@ -3298,6 +3356,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-vitamina-c-gomitas.webp'],
     sizes: ['150 gomitas (50 porciones)'],
+    prices: [115900],
   },
   {
     slug: 'vitafusion-omega-3-gomitas',
@@ -3392,6 +3451,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-omega-3-gomitas.webp'],
     sizes: ['120 gomitas (60 porciones)'],
+    prices: [107900],
   },
   {
     slug: 'vitafusion-melatonina-5mg-gomitas',
@@ -3446,6 +3506,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-melatonina-5mg-gomitas.webp'],
     sizes: ['120 gomitas (60 porciones)'],
+    prices: [99900],
   },
   {
     slug: 'vitafusion-multivitaminico-hombre-gomitas',
@@ -3566,6 +3627,7 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-multivitaminico-hombre-gomitas.webp'],
     sizes: ['120 gomitas (60 porciones)'],
+    prices: [97900],
   },
   {
     slug: 'vitafusion-cabello-piel-unas-gomitas',
@@ -3676,5 +3738,6 @@ export const catalogoVitaminas: CatalogEntry[] = [
     ],
     images: ['/productos/vitafusion-cabello-piel-unas-gomitas.webp'],
     sizes: ['135 gomitas (45 porciones)'],
+    prices: [132900],
   },
 ]

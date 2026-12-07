@@ -15,6 +15,7 @@ import type {
   User,
   Variant,
 } from '../domain/types.js'
+import { catalogoVitaminas } from './catalogo-vitaminas.js'
 
 /**
  * Datos de ejemplo para avanzar sin backend. Categorías y objetivos son los supuestos provisionales
@@ -230,6 +231,49 @@ const day = 86_400_000
 const iso = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString()
 const requiresInvima = (cat: string) => categories.find((c) => c.slug === cat)?.requiresInvima ?? false
 
+/**
+ * Catálogo real de vitaminas, igual que catalogProducts() del frontend: activos, INVIMA pendiente, precio
+ * sugerido (docs/catalogo/precios.json) y stock 0 hasta que el cliente lo cargue en el panel.
+ */
+export function catalogProducts(): Product[] {
+  return catalogoVitaminas.map((e, i) => {
+    const id = `cv${i + 1}`
+    const sizes = e.sizes.length ? e.sizes : ['Ver etiqueta']
+    return {
+      id,
+      slug: e.slug,
+      name: e.name,
+      brand: e.brand,
+      categorySlug: e.categorySlug,
+      goalSlugs: e.goalSlugs,
+      description: e.description,
+      benefits: e.benefits,
+      usage: e.usage,
+      ingredients: e.ingredients,
+      warnings: e.warnings,
+      invima: requiresInvima(e.categorySlug) ? INVIMA_PENDING : undefined,
+      servingSize: e.servingSize,
+      nutrition: e.nutrition,
+      images: e.images,
+      tags: [],
+      variants: sizes.map((size, j) => ({
+        id: `${id}v${j + 1}`,
+        sku: `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`,
+        size,
+        price: e.prices[j] ?? 1,
+        stock: 0,
+        weightGrams: 300,
+        lots: [],
+      })),
+      active: true,
+      featured: false,
+      soldCount: 0,
+      createdAt: iso(-(catalogoVitaminas.length - i) * 60_000),
+    }
+  })
+}
+
+/** Productos ficticios (Marca A, Marca B…): solo para las pruebas e2e, que necesitan stock y precios fijos. */
 export function seedProducts(): Product[] {
   return seeds.map(([name, cat, goalSlugs, brand, vs, tags = []], i) => {
     const id = `p${i + 1}`

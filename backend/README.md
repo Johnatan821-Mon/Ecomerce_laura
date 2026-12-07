@@ -20,12 +20,13 @@ npm run start:dev     # terminal 2: API en http://localhost:3100
 ```
 
 Al arrancar, la API crea la configuración provisional de la tienda. Con `SEED_DEMO_DATA=true` (valor de
-`.env.example`) también siembra los datos de ejemplo del frontend: 31 productos, 24 pedidos y los usuarios
+`.env.example`) también siembra los datos de ejemplo del frontend: el catálogo real de 61 vitaminas, 24 pedidos y los usuarios
 `admin@`, `vendedor@` y `cliente@healthydose.test`, con la contraseña de `SEED_DEMO_PASSWORD`.
 
 Con `SEED_CATALOG=true` agrega además los 61 productos del catálogo de vitaminas (`src/seed/catalogo-vitaminas.ts`)
-que todavía no existan, por slug o SKU: activos, con INVIMA "Pendiente del cliente", precio provisional de $1 y
-stock 0 (se ven como "Agotado") hasta que el cliente los complete en el panel. Nunca modifica los que ya están.
+que todavía no existan, por slug o SKU: activos, con INVIMA "Pendiente del cliente", el precio sugerido de `docs/catalogo/precios.json`
+(mercado colombiano) y stock 0 (se ven como "Agotado") hasta que el cliente lo cargue en el panel. De los que ya
+están solo reemplaza el precio provisional de $1 de versiones anteriores.
 Las fichas salen de `docs/catalogo/productos.json`; para regenerarlas: `python frontend/scripts/generar-catalogo.py`.
 
 Para usar la tienda contra esta API:

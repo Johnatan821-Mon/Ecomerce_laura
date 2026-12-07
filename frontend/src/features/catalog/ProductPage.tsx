@@ -33,7 +33,7 @@ function Gallery({ images, name, product }: { images: string[]; name: string; pr
   }
   return (
     <div>
-      <div className="relative aspect-square overflow-hidden rounded-panel">
+      <div className="relative aspect-square overflow-hidden rounded-panel border border-line bg-white">
         {src ? (
           <button
             type="button"
@@ -45,7 +45,7 @@ function Gallery({ images, name, product }: { images: string[]; name: string; pr
             <img
               src={src}
               alt={name}
-              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-150"
+              className="h-full w-full object-contain p-[8%] transition-transform duration-200 group-hover:scale-150"
               style={{ transformOrigin: origin }}
             />
           </button>
@@ -63,11 +63,11 @@ function Gallery({ images, name, product }: { images: string[]; name: string; pr
                 aria-label={`Ver foto ${n + 1}`}
                 aria-current={n === i}
                 className={cn(
-                  'h-16 w-16 overflow-hidden rounded-card border-2',
-                  n === i ? 'border-bosque' : 'border-transparent',
+                  'h-16 w-16 overflow-hidden rounded-card border-2 bg-white',
+                  n === i ? 'border-bosque' : 'border-line',
                 )}
               >
-                <img src={img} alt="" className="h-full w-full object-cover" />
+                <img src={img} alt="" className="h-full w-full object-contain p-1" />
               </button>
             </li>
           ))}

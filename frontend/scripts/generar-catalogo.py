@@ -10,7 +10,7 @@ Escribe:
   - ../backend/src/seed/catalogo-vitaminas.ts   para la API real (SeedService.ensureCatalog)
   - ../docs/catalogo/productos.json y .md       copia versionada de las fichas, si se leyeron de assets/
 
-No toca precios, stock ni INVIMA: eso lo define el cliente desde el panel.
+Precios sugeridos: ../docs/catalogo/precios.json, uno por presentación. Stock e INVIMA los define el cliente.
 """
 
 import json
@@ -33,6 +33,7 @@ def main() -> None:
     if not origen.exists():
         origen = DOCS / 'productos.json'
     fichas = json.loads(origen.read_text(encoding='utf-8'))['productos']
+    precios = json.loads((DOCS / 'precios.json').read_text(encoding='utf-8'))['precios']
     carpeta = origen.parent
 
     fotos = ROOT / 'public' / 'productos'
@@ -48,6 +49,9 @@ def main() -> None:
         e = {k: f[k] for k in CAMPOS if f.get(k) not in (None, '', [])}
         e['images'] = [f'/productos/{archivo}']
         e['sizes'] = f.get('presentaciones') or []
+        e['prices'] = precios[f['slug']]
+        if len(e['prices']) != max(1, len(e['sizes'])):
+            raise SystemExit(f"precios.json: {f['slug']} necesita un precio por presentación")
         entradas.append(e)
 
     datos = json.dumps(entradas, ensure_ascii=False, indent=2)
@@ -61,7 +65,8 @@ def main() -> None:
         '  description: string\n  benefits: string[]\n  usage: string\n  ingredients: string\n  warnings: string\n'
         '  servingSize?: string\n'
         '  nutrition?: { label: string; amount: string; dailyValue?: string; indent?: boolean }[]\n'
-        '  images: string[]\n  /** Presentaciones del frasco: cada una es una variante. */\n  sizes: string[]\n}\n\n'
+        '  images: string[]\n  /** Presentaciones del frasco: cada una es una variante. */\n  sizes: string[]\n'
+        '  /** Precio sugerido en COP de cada presentación (docs/catalogo/precios.json). */\n  prices: number[]\n}\n\n'
     )
     ts_front = cabecera + '\n' + tipo + f'export const catalogoVitaminas: CatalogEntry[] = {datos}\n'
     (ROOT / 'src' / 'mocks' / 'catalogo-vitaminas.ts').write_text(ts_front, encoding='utf-8', newline='\n')

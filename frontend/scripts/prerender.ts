@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Category, Product } from '../src/types/index.ts'
-import { catalogProducts, categories as seedCategories, seedProducts } from '../src/mocks/data.ts'
+import { catalogProducts, categories as seedCategories } from '../src/mocks/data.ts'
 import { productDescription, productJsonLd, productTitle } from '../src/utils/seo.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,7 +26,7 @@ const cop = (n: number) => `$${n.toLocaleString('es-CO')}`
 async function load(): Promise<{ products: Product[]; categories: Category[] }> {
   if (!API)
     return {
-      products: [...seedProducts(), ...catalogProducts()].filter((p) => p.active),
+      products: catalogProducts().filter((p) => p.active),
       categories: seedCategories,
     }
   const [products, categories] = await Promise.all([

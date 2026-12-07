@@ -104,7 +104,7 @@ arrancar y se niega a correr en producción con valores inseguros.
 | `CORS_ORIGINS` | `https://tienda.example.co` (https y sin comodines; también se usa para validar el origen al renovar la sesión) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Primer administrador. Se crea solo si no hay ninguno; después se puede borrar la contraseña del entorno |
 | `SEED_DEMO_DATA` | `false`. Con `true` crea usuarios de ejemplo con contraseña conocida y exige `DEMO_MODE=true` |
-| `SEED_CATALOG` | `true` para cargar el catálogo de vitaminas (61 productos, precio $1 y stock 0 hasta completarlos en el panel). Solo agrega los que falten; no pisa cambios |
+| `SEED_CATALOG` | `true` para cargar el catálogo de vitaminas (61 productos con precio sugerido y stock 0 hasta cargarlo en el panel). Solo agrega los que falten; no pisa cambios |
 | `DEMO_MODE` | `false` en la tienda real |
 | `PUBLIC_WEB_URL` | `https://tienda.example.co` (https obligatorio): base de los enlaces de los correos |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Los del proveedor de correo. Sin `SMTP_HOST` no se envía nada (queda registrado en `email_outbox`) |

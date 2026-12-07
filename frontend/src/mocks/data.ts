@@ -229,6 +229,10 @@ const day = 86_400_000
 const iso = (msFromNow: number) => new Date(Date.now() + msFromNow).toISOString()
 const requiresInvima = (cat: string) => categories.find((c) => c.slug === cat)?.requiresInvima ?? false
 
+/**
+ * Productos ficticios (Marca A, Marca B…). Ya no se muestran en la tienda: solo los usan las pruebas
+ * automáticas, que necesitan stock y precios fijos. La tienda usa catalogProducts().
+ */
 export function seedProducts(): Product[] {
   return seeds.map(([name, cat, goalSlugs, brand, vs, tags = []], i) => {
     const id = `p${i + 1}`
@@ -290,9 +294,10 @@ export function seedProducts(): Product[] {
 
 /**
  * Catálogo real de vitaminas (fichas de las páginas oficiales de cada marca, ver docs/catalogo/).
- * Activos, con INVIMA pendiente. Precio provisional de $1 (la base exige precio > 0) y stock 0 hasta que el
- * cliente los defina en el panel: se ven como "Agotado" y no se pueden pedir. Una variante por presentación.
+ * Activos, con INVIMA pendiente y el precio sugerido de docs/catalogo/precios.json (mercado colombiano).
+ * Stock 0 hasta que el cliente lo cargue en el panel: se ven como "Agotado". Una variante por presentación.
  */
+/** Precio provisional de las primeras versiones del catálogo; las bases guardadas con él se actualizan. */
 export const CATALOG_PRICE_PENDING = 1
 
 export function catalogProducts(): Product[] {
@@ -320,7 +325,7 @@ export function catalogProducts(): Product[] {
         id: `${id}v${j + 1}`,
         sku: `HD-V${String(i + 1).padStart(3, '0')}-${j + 1}`,
         size,
-        price: CATALOG_PRICE_PENDING,
+        price: e.prices[j] ?? CATALOG_PRICE_PENDING,
         stock: 0,
         weightGrams: 300,
         lots: [],
