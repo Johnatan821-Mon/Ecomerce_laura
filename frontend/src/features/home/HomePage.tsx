@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag, Star } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -95,19 +95,55 @@ function SectionHead({
   )
 }
 
+/* Fondos de la landing: cada bloque es un color fuerte seguido de su versión suave, unidos por una ola. */
+const LILA = '#EDE4FA'
+const VERDE = '#2E7D4F'
+const MENTA = '#DDF0E3'
+const AZUL = '#1F6FB0'
+const CELESTE = '#DCEBF7'
+const CREMA = '#FFF3E6'
+const DURAZNO = '#FCE3D3'
+const TINTA = '#2A1F33'
+
+const WAVE =
+  'M0 120 C120 120 150 40 260 40 C380 40 380 130 520 130 C640 130 660 10 800 10 C930 10 950 110 1080 110 C1200 110 1230 60 1300 60 C1350 60 1380 80 1400 90 L1400 200 L0 200 Z'
+
+/** Ola al pie de un bloque, del color del bloque que sigue: así las dos secciones se leen como una sola. */
+function Wave({ fill, flip }: { fill: string; flip?: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 1400 200"
+      preserveAspectRatio="none"
+      className={cn(
+        'pointer-events-none absolute inset-x-0 -bottom-px block h-[110px] w-full md:h-[150px]',
+        flip && '-scale-x-100',
+      )}
+    >
+      <path fill={fill} d={WAVE} />
+    </svg>
+  )
+}
+
 /**
- * Bloque de color a todo el ancho con esquinas grandes, como el hero: cada sección del home tiene su
- * propio fondo para que la página no sea un solo blanco.
+ * Bloque de color con esquinas grandes. `round` dice qué esquinas van redondeadas: un bloque fuerte
+ * redondea arriba y termina en `wave`; el suave que lo sigue va pegado (`attached`) y redondea abajo.
  */
 function Band({
   tone,
   dark,
+  round = 'all',
+  wave,
+  attached,
   className,
   children,
   ...rest
 }: {
   tone: string
   dark?: boolean
+  round?: 'all' | 'top' | 'bottom'
+  wave?: { fill: string; flip?: boolean }
+  attached?: boolean
   className?: string
   children: ReactNode
   id?: string
@@ -116,10 +152,19 @@ function Band({
   return (
     <section
       {...rest}
-      className={cn('mx-2 mt-4 rounded-hero py-16 md:mx-4 md:py-20', dark ? 'text-white' : 'text-tinta')}
+      className={cn(
+        'relative mx-2 overflow-hidden md:mx-4',
+        attached ? 'mt-0 pt-4 md:pt-6' : 'mt-16 pt-16 md:mt-24 md:pt-20',
+        wave ? 'pb-[150px] md:pb-[200px]' : 'pb-16 md:pb-20',
+        round === 'all' && 'rounded-hero',
+        round === 'top' && 'rounded-t-hero',
+        round === 'bottom' && 'rounded-b-hero',
+        dark ? 'text-white' : 'text-tinta',
+      )}
       style={{ backgroundColor: tone }}
     >
-      <div className={cn('landing-container', className)}>{children}</div>
+      <div className={cn('landing-container relative z-[1]', className)}>{children}</div>
+      {wave && <Wave fill={wave.fill} flip={wave.flip} />}
     </section>
   )
 }
@@ -149,9 +194,6 @@ function SeeAll({ to, dark }: { to: string; dark?: boolean }) {
 }
 
 /* ------------------------------------------------------------------ Hero */
-
-const WAVE =
-  'M0 120 C120 120 150 40 260 40 C380 40 380 130 520 130 C640 130 660 10 800 10 C930 10 950 110 1080 110 C1200 110 1230 60 1300 60 C1350 60 1380 80 1400 90 L1400 200 L0 200 Z'
 
 function Showcase({ products, total, brands }: { products: Product[]; total?: number; brands?: number }) {
   const content = useContent()
@@ -189,7 +231,7 @@ function Showcase({ products, total, brands }: { products: Product[]; total?: nu
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative isolate overflow-hidden rounded-hero px-5 pt-3 text-white transition-colors duration-700 md:px-8"
+      className="relative isolate overflow-hidden rounded-t-hero px-5 pt-3 text-white transition-colors duration-700 md:px-8"
       style={{ backgroundColor: bg }}
     >
       <StoreHeader variant="hero" />
@@ -274,7 +316,7 @@ function Showcase({ products, total, brands }: { products: Product[]; total?: nu
         preserveAspectRatio="none"
         className="absolute inset-x-0 bottom-0 z-[1] block h-[120px] w-full md:h-[190px]"
       >
-        <path fill="#FFF3E6" d={WAVE} />
+        <path fill={LILA} d={WAVE} />
       </svg>
 
       <div className="relative z-[3] flex flex-wrap items-center justify-end gap-4 pb-6 text-tinta md:justify-between">
@@ -326,7 +368,7 @@ function Showcase({ products, total, brands }: { products: Product[]; total?: nu
   )
 }
 
-function Hero() {
+function Hero({ showGoals }: { showGoals: boolean }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const featured = useQuery({
@@ -351,7 +393,12 @@ function Hero() {
           brands={stats.data?.facets.brands.length}
         />
       ) : (
-        <Skeleton className="h-[46rem] rounded-hero md:h-[44rem]" />
+        <Skeleton className="h-[46rem] rounded-t-hero md:h-[44rem]" />
+      )}
+      {showGoals ? (
+        <GoalsCarousel />
+      ) : (
+        <div className="h-8 rounded-b-hero" style={{ backgroundColor: LILA }} />
       )}
       <form onSubmit={submit} role="search" className="mx-auto mt-8 flex max-w-2xl gap-2 px-2">
         <label htmlFor="hero-q" className="sr-only">
@@ -412,52 +459,258 @@ function Promo() {
   )
 }
 
-function Goals() {
+/**
+ * Frase e ingredientes por objetivo. El panel solo guarda el nombre del objetivo; si el administrador crea
+ * uno nuevo, se muestra con el texto genérico.
+ */
+const GOAL_COPY: Record<string, { copy: string; chips: string[] }> = {
+  energia: {
+    copy: 'Multivitamínicos y complejo B para quienes quieren cubrir lo básico con una sola dosis.',
+    chips: ['Multivitamínico', 'Complejo B', 'Hierro'],
+  },
+  descanso: {
+    copy: 'Melatonina, magnesio y ashwagandha en gomitas para cerrar el día con calma.',
+    chips: ['Melatonina', 'Magnesio', 'Ashwagandha'],
+  },
+  defensas: {
+    copy: 'Gomitas y cápsulas con vitamina C, zinc y saúco para sumar a tu rutina de todos los días.',
+    chips: ['Vitamina C', 'Zinc', 'Saúco'],
+  },
+  'rendimiento-deportivo': {
+    copy: 'Proteína, creatina y electrolitos para acompañar tus entrenamientos.',
+    chips: ['Proteína', 'Creatina', 'Electrolitos'],
+  },
+  'piel-y-cabello': {
+    copy: 'Biotina, colágeno y vitaminas en presentaciones fáciles de llevar.',
+    chips: ['Biotina', 'Colágeno', 'Vitamina E'],
+  },
+  'control-de-peso': {
+    copy: 'Fibra, vinagre de manzana y opciones para acompañar una alimentación balanceada.',
+    chips: ['Fibra', 'Vinagre de manzana', 'Té verde'],
+  },
+}
+const GENERIC_COPY = {
+  copy: 'Productos originales seleccionados para este objetivo. Escríbenos si quieres ayuda para elegir.',
+  chips: [] as string[],
+}
+
+const pad2 = (x: number) => String(x).padStart(2, '0')
+const inkOf = (hue: string) => `color-mix(in oklab, ${hue} 72%, black)`
+const softOf = (hue: string) => `color-mix(in oklab, ${hue} 16%, white)`
+
+/**
+ * "¿Qué necesita tu cuerpo hoy?": continúa el hero sobre el lila de su ola. El objetivo activo muestra su
+ * frasco sobre un círculo de su color; las tarjetas de la derecha son los siguientes y avanzan solas.
+ */
+function GoalsCarousel() {
   const goals = useGoals()
-  if (!goals.data?.length) return null
+  const list = goals.data ?? []
+  const [i, setI] = useState(0)
+  const [auto, setAuto] = useState(true)
+  const [paused, setPaused] = useState(false)
+  const n = list.length
+
+  // Un producto y el total por objetivo, para la foto y el "Ver productos (N)".
+  const perGoal = useQueries({
+    queries: list.map((g) => ({
+      queryKey: ['products', 'home', 'goal', g.slug],
+      queryFn: () => catalogApi.products({ objetivo: g.slug, limite: 6 }),
+    })),
+  })
+
+  useEffect(() => {
+    if (!auto || paused || n < 2) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setInterval(() => setI((x) => (x + 1) % n), 6000)
+    return () => window.clearInterval(t)
+  }, [auto, paused, n])
+
+  if (!n) return <div className="h-[40rem] animate-pulse rounded-b-hero" style={{ backgroundColor: LILA }} />
+
+  const go = (k: number) => {
+    setAuto(false)
+    setI((k + n) % n)
+  }
+  const at = i % n
+  const g = list[at]
+  const hue = goalDeep(g.slug)
+  const ink = inkOf(hue)
+  const text = GOAL_COPY[g.slug] ?? GENERIC_COPY
+  const pick = (k: number): Product | undefined => {
+    const items = perGoal[k]?.data?.items ?? []
+    return items.find((p) => p.images[0]) ?? items[0]
+  }
+  const count = perGoal[at]?.data?.total
+  const product = pick(at)
+  const next = Array.from({ length: Math.min(n - 1, 4) }, (_, k) => (at + k + 1) % n)
+
   return (
-    <Band
-      tone="#EDE4FA"
+    <section
       id="objetivos"
+      aria-roledescription="carrusel"
       aria-labelledby="objetivos-t"
-      className="flex flex-wrap items-center gap-12"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="relative overflow-hidden rounded-b-hero px-5 pb-10 pt-6 text-tinta md:px-8 md:pb-14"
+      style={{ backgroundColor: LILA }}
     >
-      <div className="flex flex-[1_1_340px] flex-col gap-5">
-        <h2 id="objetivos-t" className="landing-title">
-          Compra por lo que necesitas
-        </h2>
-        <p className="max-w-[44ch] text-lg leading-relaxed">
-          <strong>Healthy Dose</strong> reúne suplementos de marcas reconocidas en un solo lugar. Cada frasco
-          llega sellado y con su etiqueta original.
-        </p>
-        <p className="max-w-[44ch] text-lg leading-relaxed">
-          ¿No sabes cuál elegir? Escríbenos y te ayudamos a comparar.
-        </p>
-      </div>
-      <ul className="grid flex-[1_1_460px] grid-cols-2 gap-3.5">
-        {goals.data.map((g, k) => {
-          // Se alternan tarjetas de color profundo (texto blanco) y suaves (texto del mismo color).
-          const deep = k % 3 === 0
-          const hue = goalDeep(g.slug)
-          return (
-            <li key={g.id}>
+      <div className="mx-auto max-w-[1340px]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t-[1.5px] border-tinta/10 pt-8">
+          <h2 id="objetivos-t" className="landing-title text-3xl md:text-[2.75rem]">
+            ¿Qué necesita tu cuerpo hoy?
+          </h2>
+          <Link
+            to="/tienda"
+            className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-tinta py-2.5 pl-5 pr-2.5 font-bold text-tinta hover:bg-tinta hover:text-white"
+          >
+            Nuestras categorías
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-tinta text-white">
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </span>
+          </Link>
+        </div>
+
+        <div className="mt-8 grid items-center gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)_minmax(0,1.15fr)] xl:gap-10">
+          {/* Texto del objetivo activo */}
+          <div key={g.id} className="animate-fade-in" aria-live="polite">
+            <p className="flex items-center gap-3 text-sm font-bold tracking-[.12em]" style={{ color: ink }}>
+              <span className="h-[3px] w-8 rounded-full" style={{ backgroundColor: hue }} aria-hidden />
+              OBJETIVO {pad2(at + 1)}
+            </p>
+            <h3
+              className="mt-3 text-5xl font-black leading-[.92] md:text-[4rem]"
+              style={{ color: ink, fontStretch: '116%', letterSpacing: '-0.03em' }}
+            >
+              {g.name}
+            </h3>
+            <p className="mt-4 max-w-[42ch] text-[17px] leading-relaxed text-tinta-soft">{text.copy}</p>
+            {text.chips.length > 0 && (
+              <ul aria-label="Ingredientes" className="mt-4 flex flex-wrap gap-2">
+                {text.chips.map((c) => (
+                  <li
+                    key={c}
+                    className="rounded-full bg-white px-3.5 py-1.5 text-sm font-bold"
+                    style={{ color: ink }}
+                  >
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to={`/tienda?objetivo=${g.slug}`}
-                className="group flex h-full min-h-[120px] flex-col justify-end gap-1.5 rounded-3xl p-5 md:min-h-[140px] md:p-6"
-                style={
-                  deep
-                    ? { backgroundColor: hue, color: '#FFFFFF' }
-                    : { backgroundColor: '#FFFFFF', color: `color-mix(in oklab, ${hue} 70%, black)` }
-                }
+                className="inline-flex h-[50px] items-center gap-2 rounded-full px-6 font-bold text-white hover:brightness-110"
+                style={{ backgroundColor: hue }}
               >
-                <strong className="text-xl leading-tight">{g.name}</strong>
-                <span className="text-[15px] underline-offset-4 group-hover:underline">Ver productos</span>
+                Ver productos
+                {count !== undefined && <span className="font-medium opacity-85">({count})</span>}
               </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </Band>
+              <a
+                href="#pedido"
+                className="inline-flex h-[50px] items-center rounded-full border-2 border-tinta px-5 font-bold text-tinta hover:bg-tinta hover:text-white"
+              >
+                Te ayudamos a elegir
+              </a>
+            </div>
+          </div>
+
+          {/* Frasco sobre el círculo del color del objetivo */}
+          <div className="relative mx-auto aspect-square w-64 md:w-80" aria-hidden>
+            <div
+              className="absolute inset-0 rounded-full transition-colors duration-700"
+              style={{ backgroundColor: hue }}
+            />
+            <div className="absolute inset-[6%] rounded-full border-2 border-dashed border-white/55" />
+            {product && (
+              <div className="absolute inset-x-0 -top-[4%] bottom-[4%] flex justify-center">
+                <Bottle
+                  key={product.id}
+                  product={product}
+                  className="landing-bottle h-full animate-rise-in drop-shadow-[0_26px_26px_rgba(42,31,51,.3)]"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Siguientes objetivos y controles */}
+          <div className="min-w-0">
+            <ul className="scroll-x -mx-1 flex gap-4 px-1 pb-2" aria-label="Otros objetivos">
+              {next.map((k) => {
+                const x = list[k]
+                const h = goalDeep(x.slug)
+                const p = pick(k)
+                return (
+                  <li key={x.id} className="shrink-0 animate-fade-in">
+                    <button
+                      type="button"
+                      onClick={() => go(k)}
+                      aria-label={`Ver objetivo ${x.name}`}
+                      className="group relative flex h-[270px] w-[170px] flex-col overflow-hidden rounded-3xl bg-white p-2 text-left shadow-[0_10px_24px_rgba(42,31,51,.10)] transition-transform duration-300 hover:-translate-y-1.5"
+                    >
+                      <span
+                        className="flex h-[165px] w-full items-center justify-center rounded-[18px]"
+                        style={{ backgroundColor: softOf(h) }}
+                      >
+                        {p && (
+                          <Bottle
+                            product={p}
+                            className="h-[140px] transition-transform duration-500 group-hover:-rotate-3 group-hover:scale-105"
+                          />
+                        )}
+                      </span>
+                      <span className="mt-auto flex flex-col gap-1 px-2 pb-2">
+                        <span className="text-xs font-bold tracking-[.1em]" style={{ color: inkOf(h) }}>
+                          OBJETIVO {pad2(k + 1)}
+                        </span>
+                        <span
+                          className="text-xl font-black leading-none text-tinta"
+                          style={{ fontStretch: '115%', letterSpacing: '-0.02em' }}
+                        >
+                          {x.name}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            {n > 1 && (
+              <div className="mt-5 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => go(at - 1)}
+                  aria-label="Objetivo anterior"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-tinta hover:bg-tinta hover:text-white"
+                >
+                  <ChevronLeft className="h-[18px] w-[18px]" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(at + 1)}
+                  aria-label="Objetivo siguiente"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tinta text-white hover:bg-tinta-soft"
+                >
+                  <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
+                </button>
+                <div className="ml-2 h-[3px] flex-1 rounded-full bg-tinta/15" aria-hidden>
+                  <div
+                    className="h-full rounded-full bg-tinta transition-[width] duration-700"
+                    style={{ width: `${((at + 1) / n) * 100}%` }}
+                  />
+                </div>
+                <p className="landing-price num min-w-[88px] text-right text-[2rem] leading-none">
+                  {pad2(at + 1)}
+                  <span className="text-base font-semibold text-tinta-soft"> / {pad2(n)}</span>
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -465,7 +718,7 @@ function Categories() {
   const cats = useCategories()
   if (!cats.data?.length) return null
   return (
-    <Band tone="#FFF3E6" aria-labelledby="categorias-t">
+    <Band tone={CREMA} aria-labelledby="categorias-t">
       <SectionHead id="categorias-t" title="Categorías" />
       <ul className="flex flex-wrap gap-3">
         {cats.data.map((c) => {
@@ -505,14 +758,20 @@ function RowSkeleton({ tall }: { tall?: boolean }) {
 }
 
 /** "Los más pedidos": el frasco sobre un halo de su color y una píldora con el nombre. */
-function BestSellers() {
+function BestSellers({ joined }: { joined: boolean }) {
   const goalName = useGoalName()
   const q = useQuery({
     queryKey: ['products', 'home', 'mas-vendidos'],
     queryFn: () => homeProducts('mas-vendidos', 4),
   })
   return (
-    <Band tone="#2A1F33" dark aria-labelledby="mas-pedidos-t">
+    <Band
+      tone={VERDE}
+      dark
+      round={joined ? 'top' : 'all'}
+      wave={joined ? { fill: MENTA } : undefined}
+      aria-labelledby="mas-pedidos-t"
+    >
       <SectionHead
         id="mas-pedidos-t"
         title="Los más pedidos"
@@ -527,14 +786,14 @@ function BestSellers() {
                 <div
                   className="flex h-72 w-full items-center justify-center"
                   style={{
-                    background: `radial-gradient(closest-side, color-mix(in oklab, ${hue} 70%, transparent), transparent)`,
+                    background: `radial-gradient(closest-side, color-mix(in oklab, ${hue} 45%, white), transparent)`,
                   }}
                 >
                   <Bottle product={p} className="landing-bottle h-60" />
                 </div>
                 <Link
                   to={`/producto/${p.slug}`}
-                  className="flex max-w-full items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white ring-1 ring-white/20 hover:brightness-110"
+                  className="flex max-w-full items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white ring-2 ring-white/80 hover:brightness-110"
                   style={{ backgroundColor: hue }}
                 >
                   <span className="line-clamp-1">{p.name}</span>
@@ -653,13 +912,19 @@ function NewArrivalCard({ product }: { product: Product }) {
   )
 }
 
-function NewArrivals() {
+function NewArrivals({ joined }: { joined: boolean }) {
   const q = useQuery({
     queryKey: ['products', 'home', 'novedades'],
     queryFn: () => homeProducts('novedades', 4),
   })
   return (
-    <Band tone="#FFE7A3" id="novedades" aria-labelledby="novedades-t">
+    <Band
+      tone={MENTA}
+      round={joined ? 'bottom' : 'all'}
+      attached={joined}
+      id="novedades"
+      aria-labelledby="novedades-t"
+    >
       <SectionHead
         id="novedades-t"
         title="Novedades"
@@ -703,7 +968,7 @@ function HowItWorks() {
     <DoseLabel
       title="Cómo funciona"
       subtitle="Porción: un pedido · Envases por pedido: los que quieras"
-      className="mx-auto w-full max-w-md shadow-[8px_8px_0_#2A1F33]"
+      className="mx-auto w-full max-w-md text-bosque shadow-[8px_8px_0_#17578B]"
     >
       <DoseRow label={<b>Envío</b>} value="A todo Colombia" thick />
       <DoseRow label={<b>Pedido</b>} value="Por WhatsApp" />
@@ -722,14 +987,20 @@ function HowItWorks() {
   )
 }
 
-function HowToBuy() {
+function HowToBuy({ joined }: { joined: boolean }) {
   return (
-    <Band tone="#DCEBF7" aria-labelledby="como-t">
+    <Band
+      tone={AZUL}
+      dark
+      round={joined ? 'top' : 'all'}
+      wave={joined ? { fill: CELESTE } : undefined}
+      aria-labelledby="como-t"
+    >
       <SectionHead id="como-t" title="Cómo comprar" />
       <div className="grid items-start gap-10 lg:grid-cols-[1.4fr_1fr]">
         <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {steps.map((s, i) => (
-            <li key={s.title} className="flex gap-5 rounded-3xl bg-white p-5 md:p-6">
+            <li key={s.title} className="flex gap-5 rounded-3xl bg-white p-5 text-tinta md:p-6">
               <span
                 className="num flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white"
                 style={{ backgroundColor: STEP_COLORS[i] }}
@@ -784,9 +1055,9 @@ function OrderRequest() {
     <section
       id="pedido"
       aria-labelledby="pedido-t"
-      className="mx-2 mt-4 flex flex-wrap items-center justify-center gap-10 overflow-hidden rounded-hero bg-rosa px-6 py-14 md:mx-4 md:px-8"
+      className="relative mx-2 mt-16 flex flex-wrap items-center justify-center gap-10 overflow-hidden rounded-t-hero bg-rosa px-6 pb-[170px] pt-14 md:mx-4 md:mt-24 md:px-8 md:pb-[210px]"
     >
-      <div className="flex max-w-[340px] flex-[1_1_280px] flex-col gap-3.5 text-rosa-ink">
+      <div className="relative z-[1] flex max-w-[340px] flex-[1_1_280px] flex-col gap-3.5 text-rosa-ink">
         <h2 id="pedido-t" className="landing-title text-[2.5rem]">
           Arma tu pedido
         </h2>
@@ -797,10 +1068,14 @@ function OrderRequest() {
       {pic && (
         <Bottle
           product={pic}
-          className="landing-bottle hidden h-[300px] shrink-0 drop-shadow-[0_24px_24px_rgba(74,22,48,.3)] md:block"
+          className="landing-bottle relative z-[1] hidden h-[300px] shrink-0 drop-shadow-[0_24px_24px_rgba(74,22,48,.3)] md:block"
         />
       )}
-      <form ref={form} onSubmit={submit} className="flex max-w-[380px] flex-[1_1_300px] flex-col gap-3">
+      <form
+        ref={form}
+        onSubmit={submit}
+        className="relative z-[1] flex max-w-[380px] flex-[1_1_300px] flex-col gap-3"
+      >
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-rosa-ink">
           Nombre
           <input name="nombre" type="text" autoComplete="name" className={field} />
@@ -820,6 +1095,7 @@ function OrderRequest() {
           Enviar por WhatsApp
         </button>
       </form>
+      <Wave fill={TINTA} flip />
     </section>
   )
 }
@@ -828,7 +1104,7 @@ function Reviews() {
   const reviews = useQuery({ queryKey: ['reviews', 'home'], queryFn: () => storeApi.reviews(undefined, 6) })
   if (!reviews.data?.length) return null
   return (
-    <Band tone="#2E7D4F" dark aria-labelledby="resenas-t">
+    <Band tone={DURAZNO} aria-labelledby="resenas-t">
       <SectionHead id="resenas-t" title="Reseñas de pedidos entregados" />
       <ul className="grid gap-5 md:grid-cols-3">
         {reviews.data.map((r) => (
@@ -855,13 +1131,35 @@ function Reviews() {
   )
 }
 
-function Faqs() {
+function Faqs({ joined }: { joined: boolean }) {
   const content = useContent()
+  const { settings } = useSettings()
   if (!content.data?.faqs.length) return null
   return (
-    <Band tone="#FCE3D3" aria-labelledby="faq-t">
-      <SectionHead id="faq-t" title="Preguntas frecuentes" />
-      <div className="landing-faq max-w-3xl">
+    <Band
+      tone={CELESTE}
+      round={joined ? 'bottom' : 'all'}
+      attached={joined}
+      aria-labelledby="faq-t"
+      className="grid items-start gap-10 lg:grid-cols-[1fr_1.6fr]"
+    >
+      <div className="flex flex-col gap-4">
+        <h2 id="faq-t" className="landing-title">
+          Preguntas frecuentes
+        </h2>
+        <p className="max-w-[34ch] text-lg leading-relaxed">
+          ¿Tienes otra duda? Escríbenos y te respondemos por WhatsApp.
+        </p>
+        <a
+          href={waLink('Hola Healthy Dose, tengo una pregunta.', settings.whatsapp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-12 items-center self-start rounded-full bg-tinta px-6 font-bold text-white hover:bg-tinta-soft"
+        >
+          Escríbenos
+        </a>
+      </div>
+      <div className="landing-faq">
         <Accordion items={content.data.faqs.map((f) => ({ q: f.q, a: f.a }))} />
       </div>
     </Band>
@@ -871,22 +1169,24 @@ function Faqs() {
 export default function HomePage() {
   const content = useContent()
   const sections = content.data?.sections
+  const best = sections?.bestSellers !== false
+  const fresh = sections?.newArrivals !== false
+  const faqs = !!content.data?.faqs.length
   return (
     <div className="landing text-tinta">
       <Seo
         description="Productos de bienestar con envío a todo Colombia. Arma tu pedido y envíalo por WhatsApp."
         path="/"
       />
-      <Hero />
+      <Hero showGoals={sections?.goals !== false} />
       <Promo />
-      {sections?.goals !== false && <Goals />}
       <Categories />
-      {sections?.bestSellers !== false && <BestSellers />}
-      {sections?.newArrivals !== false && <NewArrivals />}
-      <HowToBuy />
-      <OrderRequest />
+      {best && <BestSellers joined={fresh} />}
+      {fresh && <NewArrivals joined={best} />}
+      <HowToBuy joined={faqs} />
+      <Faqs joined />
       {sections?.reviews !== false && <Reviews />}
-      <Faqs />
+      <OrderRequest />
     </div>
   )
 }

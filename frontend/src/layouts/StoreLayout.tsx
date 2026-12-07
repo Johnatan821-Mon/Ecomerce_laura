@@ -5,6 +5,7 @@ import { CookieBanner } from '@/components/CookieBanner'
 import { WhatsAppFab } from '@/components/WhatsAppFab'
 import { CartDrawer } from '@/features/cart/CartDrawer'
 import { useContent, useSettings } from '@/hooks/queries'
+import { cn } from '@/utils/cn'
 import { STORE_NAME } from '@/utils/constants'
 import { waLink } from '@/utils/whatsapp'
 import { StoreHeader } from './StoreHeader'
@@ -39,7 +40,13 @@ export function StoreLayout() {
         <Outlet />
       </main>
 
-      <footer className="mt-24 rounded-t-panel bg-bosque text-white">
+      <footer
+        className={cn(
+          'bg-tinta text-white',
+          // En el home la ola de "Arma tu pedido" entra directo al footer, con los mismos márgenes.
+          isHome ? 'mx-2 mb-2 rounded-b-hero md:mx-4 md:mb-4' : 'mt-24 rounded-t-panel',
+        )}
+      >
         <div className="container grid gap-10 py-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo light />
@@ -62,7 +69,7 @@ export function StoreLayout() {
               )}
               <li>
                 <a
-                  className="font-semibold text-white underline underline-offset-4"
+                  className="font-semibold text-limon underline underline-offset-4"
                   href={waLink('Hola Healthy Dose, tengo una pregunta.', settings.whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
