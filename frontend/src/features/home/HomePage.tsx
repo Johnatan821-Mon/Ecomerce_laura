@@ -82,7 +82,7 @@ function SectionHead({
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
       <div className="flex flex-col gap-3">
         {kicker && (
-          <span className="self-start rounded-full bg-limon px-3.5 py-1.5 text-sm font-bold text-limon-ink">
+          <span className="self-start rounded-full bg-tinta px-3.5 py-1.5 text-sm font-bold text-white">
             {kicker}
           </span>
         )}
@@ -95,14 +95,53 @@ function SectionHead({
   )
 }
 
-function SeeAll({ to }: { to: string }) {
+/**
+ * Bloque de color a todo el ancho con esquinas grandes, como el hero: cada sección del home tiene su
+ * propio fondo para que la página no sea un solo blanco.
+ */
+function Band({
+  tone,
+  dark,
+  className,
+  children,
+  ...rest
+}: {
+  tone: string
+  dark?: boolean
+  className?: string
+  children: ReactNode
+  id?: string
+  'aria-labelledby'?: string
+}) {
+  return (
+    <section
+      {...rest}
+      className={cn('mx-2 mt-4 rounded-hero py-16 md:mx-4 md:py-20', dark ? 'text-white' : 'text-tinta')}
+      style={{ backgroundColor: tone }}
+    >
+      <div className={cn('landing-container', className)}>{children}</div>
+    </section>
+  )
+}
+
+function SeeAll({ to, dark }: { to: string; dark?: boolean }) {
   return (
     <Link
       to={to}
-      className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-tinta py-2.5 pl-5 pr-2.5 font-bold text-tinta hover:bg-tinta hover:text-white"
+      className={cn(
+        'inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 py-2.5 pl-5 pr-2.5 font-bold',
+        dark
+          ? 'border-white text-white hover:bg-white hover:text-tinta'
+          : 'border-tinta text-tinta hover:bg-tinta hover:text-white',
+      )}
     >
       Ver todos
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-tinta text-white">
+      <span
+        className={cn(
+          'flex h-7 w-7 items-center justify-center rounded-full',
+          dark ? 'bg-white text-tinta' : 'bg-tinta text-white',
+        )}
+      >
         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
       </span>
     </Link>
@@ -350,13 +389,13 @@ function Promo() {
   // Mientras carga se reserva el espacio para que el resto de la página no salte.
   if (content.isPending)
     return (
-      <div className="landing-container mt-16">
+      <div className="landing-container mt-10">
         <Skeleton className="h-36 rounded-panel" />
       </div>
     )
   if (!promo) return null
   return (
-    <section className="landing-container mt-16">
+    <section className="landing-container mb-6 mt-10">
       <Link
         to={promo.href}
         className="flex flex-col justify-between gap-4 rounded-panel bg-limon p-7 text-tinta hover:brightness-[.97] md:flex-row md:items-center md:p-10"
@@ -377,10 +416,11 @@ function Goals() {
   const goals = useGoals()
   if (!goals.data?.length) return null
   return (
-    <section
+    <Band
+      tone="#EDE4FA"
       id="objetivos"
       aria-labelledby="objetivos-t"
-      className="landing-container mt-24 flex flex-wrap items-center gap-12"
+      className="flex flex-wrap items-center gap-12"
     >
       <div className="flex flex-[1_1_340px] flex-col gap-5">
         <h2 id="objetivos-t" className="landing-title">
@@ -407,10 +447,7 @@ function Goals() {
                 style={
                   deep
                     ? { backgroundColor: hue, color: '#FFFFFF' }
-                    : {
-                        backgroundColor: `color-mix(in oklab, ${hue} 14%, white)`,
-                        color: `color-mix(in oklab, ${hue} 70%, black)`,
-                      }
+                    : { backgroundColor: '#FFFFFF', color: `color-mix(in oklab, ${hue} 70%, black)` }
                 }
               >
                 <strong className="text-xl leading-tight">{g.name}</strong>
@@ -420,7 +457,7 @@ function Goals() {
           )
         })}
       </ul>
-    </section>
+    </Band>
   )
 }
 
@@ -428,7 +465,7 @@ function Categories() {
   const cats = useCategories()
   if (!cats.data?.length) return null
   return (
-    <section aria-labelledby="categorias-t" className="landing-container mt-24">
+    <Band tone="#FFF3E6" aria-labelledby="categorias-t">
       <SectionHead id="categorias-t" title="Categorías" />
       <ul className="flex flex-wrap gap-3">
         {cats.data.map((c) => {
@@ -438,9 +475,9 @@ function Categories() {
               <Link
                 to={`/tienda/${c.slug}`}
                 style={doseVars(d)}
-                className="dose-soft group flex items-center gap-3 rounded-full border-[1.5px] border-transparent py-2 pl-2 pr-6 text-tinta hover:border-tinta"
+                className="group flex items-center gap-3 rounded-full border-[1.5px] border-transparent bg-white py-2 pl-2 pr-6 text-tinta shadow-[0_2px_0_rgba(42,31,51,.06)] hover:border-tinta"
               >
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
+                <span className="dose-soft flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full">
                   {c.image ? (
                     <img src={c.image} alt="" className="h-full w-full object-cover" loading="lazy" />
                   ) : (
@@ -453,7 +490,7 @@ function Categories() {
           )
         })}
       </ul>
-    </section>
+    </Band>
   )
 }
 
@@ -475,11 +512,11 @@ function BestSellers() {
     queryFn: () => homeProducts('mas-vendidos', 4),
   })
   return (
-    <section aria-labelledby="mas-pedidos-t" className="landing-container mt-24">
+    <Band tone="#2A1F33" dark aria-labelledby="mas-pedidos-t">
       <SectionHead
         id="mas-pedidos-t"
         title="Los más pedidos"
-        action={<SeeAll to="/tienda?orden=mas-vendidos" />}
+        action={<SeeAll to="/tienda?orden=mas-vendidos" dark />}
       />
       {q.data ? (
         <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
@@ -490,14 +527,14 @@ function BestSellers() {
                 <div
                   className="flex h-72 w-full items-center justify-center"
                   style={{
-                    background: `radial-gradient(closest-side, color-mix(in oklab, ${hue} 32%, white), transparent)`,
+                    background: `radial-gradient(closest-side, color-mix(in oklab, ${hue} 70%, transparent), transparent)`,
                   }}
                 >
                   <Bottle product={p} className="landing-bottle h-60" />
                 </div>
                 <Link
                   to={`/producto/${p.slug}`}
-                  className="flex max-w-full items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white hover:brightness-110"
+                  className="flex max-w-full items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white ring-1 ring-white/20 hover:brightness-110"
                   style={{ backgroundColor: hue }}
                 >
                   <span className="line-clamp-1">{p.name}</span>
@@ -505,7 +542,7 @@ function BestSellers() {
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                   </span>
                 </Link>
-                <p className="-mt-2 text-[15px] text-tinta-soft">
+                <p className="-mt-2 text-[15px] text-[#E4DAEC]">
                   {[goalName(p) && `Para ${goalName(p)!.toLowerCase()}`, priceLabel(p)]
                     .filter(Boolean)
                     .join(', ')}
@@ -517,7 +554,7 @@ function BestSellers() {
       ) : (
         <RowSkeleton />
       )}
-    </section>
+    </Band>
   )
 }
 
@@ -537,7 +574,7 @@ function NewArrivalCard({ product }: { product: Product }) {
   const goal = goalName(product)
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-[28px] border-[1.5px] border-[#EEE6F3] bg-white">
+    <article className="group relative flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_6px_0_rgba(90,67,0,.12)]">
       <div
         className="relative m-2.5 flex h-[250px] items-center justify-center rounded-[22px]"
         style={{ backgroundColor: soft }}
@@ -622,7 +659,7 @@ function NewArrivals() {
     queryFn: () => homeProducts('novedades', 4),
   })
   return (
-    <section id="novedades" aria-labelledby="novedades-t" className="landing-container mt-24">
+    <Band tone="#FFE7A3" id="novedades" aria-labelledby="novedades-t">
       <SectionHead
         id="novedades-t"
         title="Novedades"
@@ -640,7 +677,7 @@ function NewArrivals() {
       ) : (
         <RowSkeleton tall />
       )}
-    </section>
+    </Band>
   )
 }
 
@@ -687,12 +724,12 @@ function HowItWorks() {
 
 function HowToBuy() {
   return (
-    <section aria-labelledby="como-t" className="landing-container mt-24">
+    <Band tone="#DCEBF7" aria-labelledby="como-t">
       <SectionHead id="como-t" title="Cómo comprar" />
       <div className="grid items-start gap-10 lg:grid-cols-[1.4fr_1fr]">
         <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {steps.map((s, i) => (
-            <li key={s.title} className="flex gap-5 rounded-3xl bg-[#F7F3FA] p-5 md:p-6">
+            <li key={s.title} className="flex gap-5 rounded-3xl bg-white p-5 md:p-6">
               <span
                 className="num flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white"
                 style={{ backgroundColor: STEP_COLORS[i] }}
@@ -709,7 +746,7 @@ function HowToBuy() {
         </ol>
         <HowItWorks />
       </div>
-    </section>
+    </Band>
   )
 }
 
@@ -747,7 +784,7 @@ function OrderRequest() {
     <section
       id="pedido"
       aria-labelledby="pedido-t"
-      className="mx-2 mt-24 flex flex-wrap items-center justify-center gap-10 overflow-hidden rounded-hero bg-rosa px-6 py-14 md:mx-4 md:px-8"
+      className="mx-2 mt-4 flex flex-wrap items-center justify-center gap-10 overflow-hidden rounded-hero bg-rosa px-6 py-14 md:mx-4 md:px-8"
     >
       <div className="flex max-w-[340px] flex-[1_1_280px] flex-col gap-3.5 text-rosa-ink">
         <h2 id="pedido-t" className="landing-title text-[2.5rem]">
@@ -791,11 +828,11 @@ function Reviews() {
   const reviews = useQuery({ queryKey: ['reviews', 'home'], queryFn: () => storeApi.reviews(undefined, 6) })
   if (!reviews.data?.length) return null
   return (
-    <section aria-labelledby="resenas-t" className="landing-container mt-24">
+    <Band tone="#2E7D4F" dark aria-labelledby="resenas-t">
       <SectionHead id="resenas-t" title="Reseñas de pedidos entregados" />
       <ul className="grid gap-5 md:grid-cols-3">
         {reviews.data.map((r) => (
-          <li key={r.id} className="rounded-3xl bg-lila p-6 text-tinta">
+          <li key={r.id} className="rounded-3xl bg-white p-6 text-tinta">
             <p className="flex gap-0.5" aria-label={`${r.rating} de 5 estrellas`}>
               {[1, 2, 3, 4, 5].map((k) => (
                 <Star
@@ -814,7 +851,7 @@ function Reviews() {
           </li>
         ))}
       </ul>
-    </section>
+    </Band>
   )
 }
 
@@ -822,12 +859,12 @@ function Faqs() {
   const content = useContent()
   if (!content.data?.faqs.length) return null
   return (
-    <section aria-labelledby="faq-t" className="landing-container mt-24">
+    <Band tone="#FCE3D3" aria-labelledby="faq-t">
       <SectionHead id="faq-t" title="Preguntas frecuentes" />
       <div className="landing-faq max-w-3xl">
         <Accordion items={content.data.faqs.map((f) => ({ q: f.q, a: f.a }))} />
       </div>
-    </section>
+    </Band>
   )
 }
 
