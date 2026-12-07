@@ -26,3 +26,6 @@ dist-ssr
 
 # Referencias visuales del cliente (Pinterest, Coolors, fotos de terceros): no se publican en el repositorio
 assets/
+
+# Copia local del lienzo de Claude Design (landing): no se versiona
+assets/canvas/
