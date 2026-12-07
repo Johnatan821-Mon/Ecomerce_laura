@@ -15,6 +15,12 @@ export default {
         whatsapp: { DEFAULT: '#128C4A', dark: '#0D6E3A' },
         line: '#D9E3DC',
         nube: '#F1F5F0',
+        // Landing (diseño Healthy Dose · home): tinta morada, crema de la ola y rosa de "Arma tu pedido"
+        tinta: { DEFAULT: '#2A1F33', soft: '#5A4C66', muted: '#6B5C78' },
+        crema: '#FFF3E6',
+        lila: '#EDE4FA',
+        limon: { DEFAULT: '#FFE08A', ink: '#5A4300' },
+        rosa: { DEFAULT: '#F6C9D3', ink: '#4A1630' },
       },
       fontFamily: {
         sans: ['Archivo', 'system-ui', 'sans-serif'],
@@ -33,7 +39,7 @@ export default {
         '6xl': ['4.5rem', '4.2rem'],
       },
       // Jerarquía: panel (secciones de color) > tile (tarjeta de producto) > card (cajas del sistema) > label (etiqueta nutricional)
-      borderRadius: { panel: '28px', tile: '20px', card: '12px', label: '2px' },
+      borderRadius: { hero: '36px', panel: '28px', tile: '20px', card: '12px', label: '2px' },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'slide-in': { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },

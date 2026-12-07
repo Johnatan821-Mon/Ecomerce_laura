@@ -53,3 +53,31 @@ export const productDose = (p: Pick<Product, 'goalSlugs' | 'categorySlug'>): Dos
 
 /** Variables CSS que consumen las clases `.dose-*` de index.css. */
 export const doseVars = (d: Dose) => ({ '--dose': d.hue, '--dose-ink': d.ink }) as CSSProperties
+
+/**
+ * Versión profunda de cada color, para fondos grandes con texto blanco (hero y botones de la landing).
+ * Todos pasan WCAG AA con blanco.
+ */
+const GOAL_DEEP: Record<string, string> = {
+  energia: '#2E7D4F',
+  descanso: '#6A3FB5',
+  defensas: '#C2541B',
+  'rendimiento-deportivo': '#1F6FB0',
+  'piel-y-cabello': '#C2366F',
+  'control-de-peso': '#1F7A6A',
+}
+const CATEGORY_DEEP: Record<string, string> = {
+  suplementos: '#1F7A6A',
+  vitaminas: '#C2541B',
+  'proteina-y-deporte': '#1F6FB0',
+  'snacks-saludables': '#2E7D4F',
+  'bebidas-e-infusiones': '#1F6FB0',
+  'cuidado-personal-natural': '#C2366F',
+}
+const DEEP_ROTATION = ['#1F6FB0', '#2E7D4F', '#C2541B', '#C2366F', '#6A3FB5', '#1F7A6A']
+
+export const goalDeep = (slug: string) => GOAL_DEEP[slug] ?? DEEP_ROTATION[hash(slug) % DEEP_ROTATION.length]
+export const categoryDeep = (slug: string) =>
+  CATEGORY_DEEP[slug] ?? DEEP_ROTATION[hash(slug) % DEEP_ROTATION.length]
+export const productDeep = (p: Pick<Product, 'goalSlugs' | 'categorySlug'>) =>
+  p.goalSlugs[0] ? goalDeep(p.goalSlugs[0]) : categoryDeep(p.categorySlug)

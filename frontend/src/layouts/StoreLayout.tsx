@@ -15,7 +15,8 @@ import { cn } from '@/utils/cn'
 import { STORE_NAME } from '@/utils/constants'
 import { waLink } from '@/utils/whatsapp'
 
-const iconBtn = 'relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-menta'
+const iconBtn =
+  'relative flex h-11 w-11 items-center justify-center rounded-full bg-[#F4EEF8] text-tinta hover:bg-tinta hover:text-white'
 
 export function StoreLayout() {
   const count = useCart((s) => cartCount(s.lines))
@@ -38,8 +39,8 @@ export function StoreLayout() {
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-40 border-b border-line bg-papel/90 backdrop-blur-md">
-        <div className="container flex h-16 items-center gap-2 md:gap-4">
+      <header className="sticky top-0 z-40 bg-white/90 text-tinta backdrop-blur-md">
+        <div className="container flex h-[72px] items-center gap-2 md:gap-4">
           <button
             type="button"
             className={cn(iconBtn, 'lg:hidden')}
@@ -49,7 +50,7 @@ export function StoreLayout() {
             <Menu className="h-5 w-5" aria-hidden />
           </button>
           <Logo />
-          <nav aria-label="Principal" className="ml-6 hidden gap-6 lg:flex">
+          <nav aria-label="Principal" className="ml-6 hidden gap-1 rounded-full bg-[#F4EEF8] p-[5px] lg:flex">
             {nav.map((n) => (
               <NavLink
                 key={n.to}
@@ -57,8 +58,8 @@ export function StoreLayout() {
                 end
                 className={({ isActive }) =>
                   cn(
-                    'whitespace-nowrap border-b-2 py-1 font-semibold',
-                    isActive ? 'border-cobalto text-cobalto' : 'border-transparent hover:border-line',
+                    'whitespace-nowrap rounded-full px-[18px] py-2 text-sm font-semibold',
+                    isActive ? 'bg-tinta text-white' : 'text-tinta hover:bg-white',
                   )
                 }
               >
@@ -66,10 +67,10 @@ export function StoreLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1.5">
             <Link
               to="/seguir-pedido"
-              className="mr-2 hidden whitespace-nowrap font-semibold hover:underline md:block"
+              className="mr-2 hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold hover:bg-[#F4EEF8] md:block"
             >
               Seguir pedido
             </Link>
@@ -84,7 +85,7 @@ export function StoreLayout() {
               <User className="h-5 w-5" aria-hidden />
               {user && (
                 <span
-                  className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-whatsapp ring-2 ring-papel"
+                  className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-whatsapp ring-2 ring-white"
                   aria-hidden
                 />
               )}

@@ -1,158 +1,286 @@
 import { useQuery } from '@tanstack/react-query'
-import { Search, Star } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, Search, ShoppingBag, Star } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { catalogApi, storeApi } from '@/api/catalog'
+import { ProductArt } from '@/components/ProductArt'
 import { Seo } from '@/components/Seo'
-import { Button } from '@/components/ui/button'
 import { DoseLabel, DoseRow } from '@/components/ui/commerce'
 import { Skeleton } from '@/components/ui/feedback'
 import { Accordion } from '@/components/ui/overlay'
-import { ProductArt } from '@/components/ProductArt'
-import { ProductGrid } from '@/features/catalog/ProductCard'
+import { useAddToCart } from '@/features/cart/useAddToCart'
 import { useCategories, useContent, useGoals, useSettings } from '@/hooks/queries'
+import { useWishlist } from '@/store/wishlist'
 import type { Product } from '@/types'
+import { inStock, variantLabel } from '@/utils/catalog'
 import { cn } from '@/utils/cn'
 import { formatDate } from '@/utils/dates'
-import { categoryDose, doseVars, goalDose, productDose } from '@/utils/dose'
+import { categoryDose, doseVars, goalDeep, productDeep, productDose } from '@/utils/dose'
 import { formatCOP } from '@/utils/format'
+import { waLink } from '@/utils/whatsapp'
 
-function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="container mt-20" aria-labelledby={title}>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <h2 id={title} className="section-title">
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
+/*
+ * Home con el estilo de la landing de diseño (Healthy Dose · Landing home): hero de color que cambia con
+ * cada producto, tinta morada, tarjetas muy redondeadas y botones en píldora. Todo el contenido sale del
+ * panel (banners, promo, objetivos, categorías, productos, reseñas y preguntas).
+ */
 
 type HomeOrder = 'destacados' | 'mas-vendidos' | 'novedades'
 
 /** Primero los que tienen stock; si todavía no hay ninguno (catálogo recién cargado), los mismos sin filtrar. */
 async function homeProducts(orden: HomeOrder, limite: number) {
-  const inStock = await catalogApi.products({ orden, limite, stock: true })
-  return inStock.items.length ? inStock : catalogApi.products({ orden, limite })
+  const inStockPage = await catalogApi.products({ orden, limite, stock: true })
+  return inStockPage.items.length ? inStockPage : catalogApi.products({ orden, limite })
 }
 
-/** Foto del producto si la tiene; si no, el envase ilustrado. */
-function ShowcaseArt({
-  product,
-  className,
-  thumb,
-}: {
-  product: Product
-  className?: string
-  thumb?: boolean
-}) {
+const fromPrice = (p: Product) => Math.min(...p.variants.map((v) => v.price))
+const priceLabel = (p: Product) =>
+  p.variants.length > 1 ? `Desde ${formatCOP(fromPrice(p))}` : formatCOP(fromPrice(p))
+
+function useGoalName() {
+  const goals = useGoals()
+  return (p: Product) => goals.data?.find((g) => g.slug === p.goalSlugs[0])?.name
+}
+
+/** Foto recortada del producto; si no tiene, el envase ilustrado. */
+function Bottle({ product, className, eager }: { product: Product; className?: string; eager?: boolean }) {
   const src = product.images[0]
   if (src)
     return (
-      <img src={src} alt="" className={cn('object-contain', className)} loading={thumb ? 'lazy' : 'eager'} />
+      <img
+        src={src}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        className={cn('w-auto object-contain', className)}
+      />
     )
   return (
     <ProductArt
-      name={thumb ? '' : product.name}
-      brand={thumb ? '' : product.brand}
+      name={product.name}
+      brand={product.brand}
       categorySlug={product.categorySlug}
       dose={productDose(product)}
-      className={className}
+      className={cn('aspect-[3/4]', className)}
     />
   )
 }
 
-/** Vitrina: el panel toma el color del producto destacado; la persona cambia de producto con las miniaturas. */
-function Showcase({ products }: { products: Product[] }) {
+function SectionHead({
+  id,
+  title,
+  kicker,
+  action,
+}: {
+  id: string
+  title: string
+  kicker?: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
+      <div className="flex flex-col gap-3">
+        {kicker && (
+          <span className="self-start rounded-full bg-limon px-3.5 py-1.5 text-sm font-bold text-limon-ink">
+            {kicker}
+          </span>
+        )}
+        <h2 id={id} className="landing-title">
+          {title}
+        </h2>
+      </div>
+      {action}
+    </div>
+  )
+}
+
+function SeeAll({ to }: { to: string }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex shrink-0 items-center gap-2.5 rounded-full border-2 border-tinta py-2.5 pl-5 pr-2.5 font-bold text-tinta hover:bg-tinta hover:text-white"
+    >
+      Ver todos
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-tinta text-white">
+        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+      </span>
+    </Link>
+  )
+}
+
+/* ------------------------------------------------------------------ Hero */
+
+const WAVE =
+  'M0 120 C120 120 150 40 260 40 C380 40 380 130 520 130 C640 130 660 10 800 10 C930 10 950 110 1080 110 C1200 110 1230 60 1300 60 C1350 60 1380 80 1400 90 L1400 200 L0 200 Z'
+
+function Showcase({ products, total, brands }: { products: Product[]; total?: number; brands?: number }) {
   const content = useContent()
-  const goals = useGoals()
+  const { settings } = useSettings()
+  const goalName = useGoalName()
   const [i, setI] = useState(0)
+  const [auto, setAuto] = useState(true)
+  const [paused, setPaused] = useState(false)
+  const n = products.length
+  const p = products[i % n]
+  const next1 = products[(i + 1) % n]
+  const next2 = products[(i + 2) % n]
   const banner = content.data?.banners[0]
-  const p = products[Math.min(i, products.length - 1)]
-  const dose = productDose(p)
-  const from = Math.min(...p.variants.map((v) => v.price))
-  const goalNames = p.goalSlugs.map((g) => goals.data?.find((x) => x.slug === g)?.name).filter(Boolean)
+  const bg = productDeep(p)
+
+  // Cambia de producto cada 5 s; se detiene si la persona elige uno, pasa el mouse o prefiere menos movimiento.
+  useEffect(() => {
+    if (!auto || paused || n < 2) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setInterval(() => setI((x) => (x + 1) % n), 5000)
+    return () => window.clearInterval(t)
+  }, [auto, paused, n])
+
+  const go = (k: number) => {
+    setAuto(false)
+    setI((k + n) % n)
+  }
+  const pad = (x: number) => String(x).padStart(2, '0')
 
   return (
-    <div
-      className="panel dose-fill relative isolate overflow-hidden transition-colors duration-500"
-      style={doseVars(dose)}
+    <section
+      aria-roledescription="carrusel"
+      aria-label="Productos destacados"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="relative isolate overflow-hidden rounded-hero px-6 pt-6 text-white transition-colors duration-700 md:px-8"
+      style={{ backgroundColor: bg }}
     >
-      <div className="grid items-center gap-6 p-6 pb-4 md:p-12 md:pb-6 lg:grid-cols-[1fr_1fr]">
-        <div className="pt-4 md:pt-8">
+      <div className="relative z-[2] flex flex-wrap items-center gap-6 pt-2 md:pt-6">
+        <div className="flex max-w-[520px] flex-[1_1_380px] flex-col gap-6 pb-10 md:pb-[150px]">
           {banner ? (
-            <h1 className="text-[2.6rem] leading-[0.95] sm:text-5xl md:text-6xl xl:text-[5rem]">
-              {banner.title}
-            </h1>
+            <h1 className="landing-h1 text-[2.75rem] sm:text-6xl xl:text-[4.75rem]">{banner.title}</h1>
           ) : (
-            <Skeleton className="h-40 bg-white/30" />
+            <Skeleton className="h-40 bg-white/25" />
           )}
-          <p className="prose-width mt-5 text-lg">{banner?.text}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          {banner?.text && <p className="max-w-[42ch] text-lg leading-relaxed">{banner.text}</p>}
+          <div className="flex flex-wrap gap-3">
             <Link
-              to={`/producto/${p.slug}`}
-              className="inline-flex h-14 items-center rounded-full px-8 text-lg font-bold"
-              style={{ background: dose.ink, color: dose.hue }}
+              to={banner?.ctaHref ?? '/tienda'}
+              className="inline-flex h-14 items-center rounded-full bg-white px-7 text-base font-bold text-tinta hover:bg-crema"
             >
-              Ver {p.name}
+              {banner?.ctaLabel ?? 'Ver la tienda'}
             </Link>
-            {banner && (
-              <Link
-                to={banner.ctaHref}
-                className="inline-flex h-14 items-center rounded-full border-2 border-current px-8 text-lg font-bold"
-              >
-                {banner.ctaLabel}
-              </Link>
-            )}
+            <a
+              href={waLink('Hola Healthy Dose, quiero hacer un pedido.', settings.whatsapp)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-14 items-center rounded-full border-2 border-white px-6 text-base font-bold hover:bg-white/10"
+            >
+              Pedir por WhatsApp
+            </a>
           </div>
         </div>
 
-        <div className="relative mx-auto aspect-square w-full max-w-md">
-          <ShowcaseArt
-            key={p.id}
-            product={p}
-            className="h-full w-full animate-rise-in drop-shadow-[0_24px_30px_rgba(18,61,45,.28)]"
-          />
-          <ul className="absolute right-0 top-6 flex flex-col items-end gap-2" aria-label={`Sobre ${p.name}`}>
-            {goalNames.map((g) => (
-              <li key={g} className="chip bg-white text-bosque shadow-sm">
-                {g}
-              </li>
-            ))}
-            <li className="chip bg-white text-bosque shadow-sm">
-              {p.variants.length > 1 ? `Desde ${formatCOP(from)}` : formatCOP(from)}
-            </li>
-          </ul>
+        <div className="relative flex min-h-[340px] flex-[1_1_480px] items-end justify-center gap-2 md:min-h-[520px]">
+          {n > 1 && (
+            <div className="absolute right-0 top-0 z-10 flex gap-2" role="group" aria-label="Elegir producto">
+              {products.map((x, k) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => go(k)}
+                  aria-label={`Ver ${x.name}`}
+                  aria-pressed={k === i % n}
+                  className={cn(
+                    'h-[30px] w-[30px] rounded-full transition-transform hover:scale-110',
+                    k === i % n ? 'border-[3px] border-white' : 'border-2 border-white/55',
+                  )}
+                  style={{ backgroundColor: productDeep(x) }}
+                />
+              ))}
+            </div>
+          )}
+          <Link
+            to={`/producto/${p.slug}`}
+            className="mb-16 flex shrink-0 justify-center md:mb-[70px]"
+            aria-label={`Ver ${p.name}`}
+          >
+            <Bottle
+              key={p.id}
+              product={p}
+              eager
+              className="landing-bottle h-[260px] animate-rise-in drop-shadow-[0_30px_30px_rgba(42,31,51,.35)] md:h-[430px]"
+            />
+          </Link>
+          {n > 2 && (
+            <>
+              <Bottle
+                key={`a${next1.id}`}
+                product={next1}
+                className="landing-bottle mb-24 hidden h-[250px] opacity-90 drop-shadow-[0_18px_18px_rgba(42,31,51,.3)] lg:block"
+              />
+              <Bottle
+                key={`b${next2.id}`}
+                product={next2}
+                className="landing-bottle mb-28 hidden h-[160px] opacity-80 blur-[1.5px] xl:block"
+              />
+            </>
+          )}
         </div>
       </div>
 
-      {products.length > 1 && (
-        <ul
-          className="flex gap-2 overflow-x-auto px-6 pb-6 md:px-12 md:pb-10"
-          aria-label="Productos destacados"
-        >
-          {products.map((x, n) => (
-            <li key={x.id} className="shrink-0">
-              <button
-                type="button"
-                onClick={() => setI(n)}
-                aria-pressed={n === i}
-                aria-label={`Mostrar ${x.name}`}
-                className={cn(
-                  'flex h-20 w-20 items-center justify-center rounded-tile bg-white/85 transition-transform hover:bg-white',
-                  n === i ? 'ring-4 ring-current' : 'opacity-80',
-                )}
-              >
-                <ShowcaseArt product={x} thumb className="h-16 w-16" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <svg
+        aria-hidden
+        viewBox="0 0 1400 200"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 bottom-0 z-[1] block h-[120px] w-full md:h-[190px]"
+      >
+        <path fill="#FFF3E6" d={WAVE} />
+      </svg>
+
+      <div className="relative z-[3] flex flex-wrap items-center justify-end gap-4 pb-6 text-tinta md:justify-between">
+        <p className="hidden text-[15px] leading-snug md:block">
+          {total ? (
+            <>
+              <strong className="text-[17px]">{total} productos</strong>
+              {!!brands && (
+                <>
+                  <br />
+                  de {brands} marcas originales
+                </>
+              )}
+            </>
+          ) : (
+            <strong className="text-[17px]">Envío a todo Colombia</strong>
+          )}
+        </p>
+        <p aria-live="polite" className="sr-only text-center text-[15px] md:not-sr-only">
+          <strong>{p.name}</strong>
+          <br />
+          {[goalName(p), priceLabel(p)].filter(Boolean).join(' · ')}
+        </p>
+        {n > 1 && (
+          <div className="flex items-center gap-2.5">
+            <span className="num text-sm">
+              {pad((i % n) + 1)} / {pad(n)}
+            </span>
+            <button
+              type="button"
+              onClick={() => go(i - 1)}
+              aria-label="Producto anterior"
+              className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-tinta hover:bg-tinta hover:text-white"
+            >
+              <ChevronLeft className="h-[18px] w-[18px]" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(i + 1)}
+              aria-label="Producto siguiente"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-tinta text-white hover:bg-tinta-soft"
+            >
+              <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -161,7 +289,11 @@ function Hero() {
   const [q, setQ] = useState('')
   const featured = useQuery({
     queryKey: ['products', 'home', 'destacados'],
-    queryFn: () => homeProducts('destacados', 6),
+    queryFn: () => homeProducts('destacados', 5),
+  })
+  const stats = useQuery({
+    queryKey: ['products', 'home', 'stats'],
+    queryFn: () => catalogApi.products({ limite: 1 }),
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -169,36 +301,45 @@ function Hero() {
   }
 
   return (
-    <section className="container pt-4 md:pt-8">
+    <div className="px-2 pt-2 md:px-4 md:pt-4">
       {featured.data?.items.length ? (
-        <Showcase products={featured.data.items} />
+        <Showcase
+          products={featured.data.items}
+          total={stats.data?.total}
+          brands={stats.data?.facets.brands.length}
+        />
       ) : (
-        <Skeleton className="panel h-[62rem] sm:h-[52rem] lg:h-[38rem]" />
+        <Skeleton className="h-[46rem] rounded-hero md:h-[44rem]" />
       )}
-      <form onSubmit={submit} role="search" className="mx-auto mt-6 flex max-w-2xl gap-2">
+      <form onSubmit={submit} role="search" className="mx-auto mt-8 flex max-w-2xl gap-2 px-2">
         <label htmlFor="hero-q" className="sr-only">
           Buscar productos
         </label>
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-bosque/50"
+            className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-tinta-muted"
             aria-hidden
           />
           <input
             id="hero-q"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Busca vitamina C, magnesio, proteína…"
-            className="h-14 w-full rounded-full border-2 border-bosque bg-white pl-12 pr-4 text-base placeholder:text-bosque/45"
+            placeholder="Busca vitamina C, magnesio, melatonina…"
+            className="h-14 w-full rounded-full border-2 border-tinta bg-white pl-12 pr-4 text-base text-tinta placeholder:text-tinta-muted"
           />
         </div>
-        <Button type="submit" size="lg">
+        <button
+          type="submit"
+          className="h-14 shrink-0 rounded-full bg-tinta px-7 font-bold text-white hover:bg-tinta-soft"
+        >
           Buscar
-        </Button>
+        </button>
       </form>
-    </section>
+    </div>
   )
 }
+
+/* ------------------------------------------------------------------ Secciones */
 
 function Promo() {
   const content = useContent()
@@ -206,22 +347,24 @@ function Promo() {
   // Mientras carga se reserva el espacio para que el resto de la página no salte.
   if (content.isPending)
     return (
-      <div className="container mt-14">
-        <Skeleton className="panel h-36" />
+      <div className="landing-container mt-16">
+        <Skeleton className="h-36 rounded-panel" />
       </div>
     )
   if (!promo) return null
   return (
-    <section className="container mt-14">
+    <section className="landing-container mt-16">
       <Link
         to={promo.href}
-        className="panel flex flex-col justify-between gap-3 bg-capsula p-6 hover:brightness-95 md:flex-row md:items-center md:p-10"
+        className="flex flex-col justify-between gap-4 rounded-panel bg-limon p-7 text-tinta hover:brightness-[.97] md:flex-row md:items-center md:p-10"
       >
         <div>
-          <h2 className="wide text-3xl font-black leading-none md:text-4xl">{promo.title}</h2>
-          <p className="mt-2 max-w-2xl">{promo.text}</p>
+          <h2 className="landing-title text-3xl md:text-4xl">{promo.title}</h2>
+          <p className="mt-2 max-w-2xl text-lg">{promo.text}</p>
         </div>
-        <p className="shrink-0 font-bold">Hasta el {formatDate(promo.endsAt)}</p>
+        <p className="shrink-0 rounded-full bg-tinta px-5 py-2.5 font-bold text-white">
+          Hasta el {formatDate(promo.endsAt)}
+        </p>
       </Link>
     </section>
   )
@@ -231,94 +374,270 @@ function Goals() {
   const goals = useGoals()
   if (!goals.data?.length) return null
   return (
-    <Block title="Compra por objetivo">
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-        {goals.data.map((g) => (
-          <li key={g.id}>
-            <Link
-              to={`/tienda?objetivo=${g.slug}`}
-              style={doseVars(goalDose(g.slug))}
-              className="panel dose-fill group flex h-full min-h-28 flex-col justify-between p-5 md:min-h-48 md:p-7"
-            >
-              <span className="md:wide text-lg font-black leading-[0.95] sm:text-2xl md:text-3xl">
-                {g.name}
-              </span>
-              <span className="text-sm font-bold underline-offset-4 group-hover:underline">
-                Ver productos
-              </span>
-            </Link>
-          </li>
-        ))}
+    <section
+      id="objetivos"
+      aria-labelledby="objetivos-t"
+      className="landing-container mt-24 flex flex-wrap items-center gap-12"
+    >
+      <div className="flex flex-[1_1_340px] flex-col gap-5">
+        <h2 id="objetivos-t" className="landing-title">
+          Compra por lo que necesitas
+        </h2>
+        <p className="max-w-[44ch] text-lg leading-relaxed">
+          <strong>Healthy Dose</strong> reúne suplementos de marcas reconocidas en un solo lugar. Cada frasco
+          llega sellado y con su etiqueta original.
+        </p>
+        <p className="max-w-[44ch] text-lg leading-relaxed">
+          ¿No sabes cuál elegir? Escríbenos y te ayudamos a comparar.
+        </p>
+      </div>
+      <ul className="grid flex-[1_1_460px] grid-cols-2 gap-3.5">
+        {goals.data.map((g, k) => {
+          // Se alternan tarjetas de color profundo (texto blanco) y suaves (texto del mismo color).
+          const deep = k % 3 === 0
+          const hue = goalDeep(g.slug)
+          return (
+            <li key={g.id}>
+              <Link
+                to={`/tienda?objetivo=${g.slug}`}
+                className="group flex h-full min-h-[120px] flex-col justify-end gap-1.5 rounded-3xl p-5 md:min-h-[140px] md:p-6"
+                style={
+                  deep
+                    ? { backgroundColor: hue, color: '#FFFFFF' }
+                    : {
+                        backgroundColor: `color-mix(in oklab, ${hue} 14%, white)`,
+                        color: `color-mix(in oklab, ${hue} 70%, black)`,
+                      }
+                }
+              >
+                <strong className="text-xl leading-tight">{g.name}</strong>
+                <span className="text-[15px] underline-offset-4 group-hover:underline">Ver productos</span>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
-    </Block>
+    </section>
   )
 }
 
 function Categories() {
   const cats = useCategories()
+  if (!cats.data?.length) return null
   return (
-    <Block title="Categorías">
-      <ul className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
-        {(cats.data ?? []).map((c) => {
+    <section aria-labelledby="categorias-t" className="landing-container mt-24">
+      <SectionHead id="categorias-t" title="Categorías" />
+      <ul className="flex flex-wrap gap-3">
+        {cats.data.map((c) => {
           const d = categoryDose(c.slug)
           return (
             <li key={c.id}>
               <Link
                 to={`/tienda/${c.slug}`}
                 style={doseVars(d)}
-                className="dose-soft group flex items-center gap-3 rounded-tile p-3 pr-4 md:gap-5 md:p-4"
+                className="dose-soft group flex items-center gap-3 rounded-full border-[1.5px] border-transparent py-2 pl-2 pr-6 text-tinta hover:border-tinta"
               >
-                <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-card md:h-28 md:w-28">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">
                   {c.image ? (
                     <img src={c.image} alt="" className="h-full w-full object-cover" loading="lazy" />
                   ) : (
-                    <ProductArt name="" brand="" categorySlug={c.slug} dose={d} className="h-[85%] w-[85%]" />
+                    <ProductArt name="" brand="" categorySlug={c.slug} dose={d} className="h-[80%] w-[80%]" />
                   )}
                 </span>
-                <span className="wide text-lg font-black leading-tight group-hover:underline md:text-2xl">
-                  {c.name}
-                </span>
+                <span className="text-lg font-bold">{c.name}</span>
               </Link>
             </li>
           )
         })}
       </ul>
-    </Block>
+    </section>
   )
 }
 
-function ProductRow({
-  title,
-  orden,
-  href,
-}: {
-  title: string
-  orden: 'mas-vendidos' | 'novedades'
-  href: string
-}) {
+function RowSkeleton({ tall }: { tall?: boolean }) {
+  return (
+    <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className={cn('rounded-panel', tall ? 'h-[30rem]' : 'h-[24rem]')} />
+      ))}
+    </div>
+  )
+}
+
+/** "Los más pedidos": el frasco sobre un halo de su color y una píldora con el nombre. */
+function BestSellers() {
+  const goalName = useGoalName()
   const q = useQuery({
-    queryKey: ['products', 'home', orden],
-    queryFn: () => homeProducts(orden, 4),
+    queryKey: ['products', 'home', 'mas-vendidos'],
+    queryFn: () => homeProducts('mas-vendidos', 4),
   })
   return (
-    <Block
-      title={title}
-      action={
-        <Link to={href} className="link shrink-0">
-          Ver todos
-        </Link>
-      }
-    >
+    <section aria-labelledby="mas-pedidos-t" className="landing-container mt-24">
+      <SectionHead
+        id="mas-pedidos-t"
+        title="Los más pedidos"
+        action={<SeeAll to="/tienda?orden=mas-vendidos" />}
+      />
       {q.data ? (
-        <ProductGrid products={q.data.items} />
+        <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          {q.data.items.map((p) => {
+            const hue = productDeep(p)
+            return (
+              <li key={p.id} className="flex flex-col items-center gap-5 text-center">
+                <div
+                  className="flex h-72 w-full items-center justify-center"
+                  style={{
+                    background: `radial-gradient(closest-side, color-mix(in oklab, ${hue} 32%, white), transparent)`,
+                  }}
+                >
+                  <Bottle product={p} className="landing-bottle h-60" />
+                </div>
+                <Link
+                  to={`/producto/${p.slug}`}
+                  className="flex max-w-full items-center gap-3 rounded-full py-2.5 pl-6 pr-2.5 text-[17px] font-bold text-white hover:brightness-110"
+                  style={{ backgroundColor: hue }}
+                >
+                  <span className="line-clamp-1">{p.name}</span>
+                  <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-current">
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                </Link>
+                <p className="-mt-2 text-[15px] text-tinta-soft">
+                  {[goalName(p) && `Para ${goalName(p)!.toLowerCase()}`, priceLabel(p)]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
       ) : (
-        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="aspect-[4/5]" />
-          ))}
-        </div>
+        <RowSkeleton />
       )}
-    </Block>
+    </section>
+  )
+}
+
+/** Tarjeta de "Novedades": mismos datos que la tarjeta del catálogo, con el estilo de la landing. */
+function NewArrivalCard({ product }: { product: Product }) {
+  const addToCart = useAddToCart()
+  const goalName = useGoalName()
+  const fav = useWishlist((s) => s.ids.includes(product.id))
+  const toggleFav = useWishlist((s) => s.toggle)
+  const variant = product.variants.find((v) => v.stock > 0) ?? product.variants[0]
+  const soldOut = !inStock(product)
+  const many = product.variants.length > 1
+  const hue = productDeep(product)
+  const soft = `color-mix(in oklab, ${hue} 15%, white)`
+  const ink = `color-mix(in oklab, ${hue} 72%, black)`
+  const href = `/producto/${product.slug}`
+  const goal = goalName(product)
+
+  return (
+    <article className="group relative flex flex-col overflow-hidden rounded-[28px] border-[1.5px] border-[#EEE6F3] bg-white">
+      <div
+        className="relative m-2.5 flex h-[250px] items-center justify-center rounded-[22px]"
+        style={{ backgroundColor: soft }}
+      >
+        <span className="absolute left-3 top-3 rounded-full bg-tinta px-3 py-1 text-xs font-bold tracking-wide text-white">
+          {soldOut ? 'AGOTADO' : 'NUEVO'}
+        </span>
+        <button
+          type="button"
+          onClick={() => toggleFav(product.id)}
+          aria-pressed={fav}
+          aria-label={fav ? `Quitar ${product.name} de favoritos` : `Guardar ${product.name} en favoritos`}
+          className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-tinta"
+        >
+          <Heart className={cn('h-[18px] w-[18px]', fav && 'fill-[#C2366F] text-[#C2366F]')} aria-hidden />
+        </button>
+        <Bottle
+          product={product}
+          className={cn(
+            'landing-bottle h-[200px] drop-shadow-[0_16px_16px_rgba(42,31,51,.22)]',
+            soldOut && 'opacity-70',
+          )}
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 px-5 pb-5 pt-2">
+        <p className="text-xs font-bold uppercase tracking-[.08em] text-tinta-muted">{product.brand}</p>
+        <h3 className="line-clamp-2 text-[19px] font-bold leading-tight tracking-normal">
+          <Link to={href} className="text-tinta after:absolute after:inset-0">
+            {product.name}
+          </Link>
+        </h3>
+        <p className="text-sm text-tinta-soft">
+          {many ? `${product.variants.length} presentaciones` : variantLabel(variant)}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <p className="num landing-price text-[26px]">
+            <span className="sr-only">Precio: </span>
+            {priceLabel(product)}
+          </p>
+          {goal && (
+            <span
+              className="rounded-full px-3 py-1 text-[13px] font-bold"
+              style={{ backgroundColor: soft, color: ink }}
+            >
+              {goal}
+            </span>
+          )}
+        </div>
+        <p className={cn('text-[13px] font-semibold', soldOut ? 'text-alerta' : 'text-[#1F5C39]')}>
+          {soldOut ? 'Sin stock por ahora' : 'Disponible'}
+        </p>
+        <div className="mt-auto pt-3">
+          {many || soldOut ? (
+            <Link
+              to={href}
+              className="relative z-10 flex h-12 w-full items-center justify-center rounded-full border-2 font-bold"
+              style={{ borderColor: hue, color: ink }}
+            >
+              {soldOut ? 'Ver producto' : 'Elegir presentación'}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => addToCart(product, variant, 1)}
+              aria-label={`Agregar ${product.name} al carrito`}
+              className="relative z-10 flex h-12 w-full items-center justify-center gap-2 rounded-full font-bold text-white hover:brightness-110"
+              style={{ backgroundColor: hue }}
+            >
+              <ShoppingBag className="h-[18px] w-[18px]" aria-hidden />
+              Agregar al carrito
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function NewArrivals() {
+  const q = useQuery({
+    queryKey: ['products', 'home', 'novedades'],
+    queryFn: () => homeProducts('novedades', 4),
+  })
+  return (
+    <section id="novedades" aria-labelledby="novedades-t" className="landing-container mt-24">
+      <SectionHead
+        id="novedades-t"
+        title="Novedades"
+        kicker="Recién llegados"
+        action={<SeeAll to="/tienda?orden=novedades" />}
+      />
+      {q.data ? (
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {q.data.items.map((p) => (
+            <li key={p.id} className="flex">
+              <NewArrivalCard product={p} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <RowSkeleton tall />
+      )}
+    </section>
   )
 }
 
@@ -336,6 +655,7 @@ const steps = [
     text: 'Te confirmamos pago y envío por el chat, y despachamos con número de guía.',
   },
 ]
+const STEP_COLORS = ['#6A3FB5', '#C2366F', '#2E7D4F']
 
 function HowItWorks() {
   const { settings } = useSettings()
@@ -343,7 +663,7 @@ function HowItWorks() {
     <DoseLabel
       title="Cómo funciona"
       subtitle="Porción: un pedido · Envases por pedido: los que quieras"
-      className="mx-auto w-full max-w-md shadow-[8px_8px_0_#123D2D]"
+      className="mx-auto w-full max-w-md shadow-[8px_8px_0_#2A1F33]"
     >
       <DoseRow label={<b>Envío</b>} value="A todo Colombia" thick />
       <DoseRow label={<b>Pedido</b>} value="Por WhatsApp" />
@@ -362,31 +682,149 @@ function HowItWorks() {
   )
 }
 
+function HowToBuy() {
+  return (
+    <section aria-labelledby="como-t" className="landing-container mt-24">
+      <SectionHead id="como-t" title="Cómo comprar" />
+      <div className="grid items-start gap-10 lg:grid-cols-[1.4fr_1fr]">
+        <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          {steps.map((s, i) => (
+            <li key={s.title} className="flex gap-5 rounded-3xl bg-[#F7F3FA] p-5 md:p-6">
+              <span
+                className="num flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white"
+                style={{ backgroundColor: STEP_COLORS[i] }}
+                aria-hidden
+              >
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="text-2xl">{s.title}</h3>
+                <p className="mt-1 text-tinta-soft">{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <HowItWorks />
+      </div>
+    </section>
+  )
+}
+
+/** "Arma tu pedido": quien no sabe qué elegir escribe lo que busca y se abre WhatsApp con el mensaje listo. */
+function OrderRequest() {
+  const { settings } = useSettings()
+  const featured = useQuery({
+    queryKey: ['products', 'home', 'destacados'],
+    queryFn: () => homeProducts('destacados', 5),
+  })
+  const pic = featured.data?.items.find((p) => p.images[0]) ?? featured.data?.items[0]
+  const form = useRef<HTMLFormElement>(null)
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    const name = String(data.get('nombre') ?? '').trim()
+    const phone = String(data.get('celular') ?? '').trim()
+    const need = String(data.get('necesidad') ?? '').trim()
+    const text = [
+      `Hola Healthy Dose${name ? `, soy ${name}` : ''}.`,
+      need ? `Estoy buscando: ${need}` : 'Quiero armar un pedido.',
+      phone ? `Mi WhatsApp: ${phone}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+    window.open(waLink(text, settings.whatsapp), '_blank', 'noopener,noreferrer')
+    form.current?.reset()
+  }
+
+  const field =
+    'rounded-2xl border-0 bg-white px-[18px] py-3.5 text-base font-normal text-tinta focus-visible:ring-2 focus-visible:ring-rosa-ink'
+
+  return (
+    <section
+      id="pedido"
+      aria-labelledby="pedido-t"
+      className="mx-2 mt-24 flex flex-wrap items-center justify-center gap-10 overflow-hidden rounded-hero bg-rosa px-6 py-14 md:mx-4 md:px-8"
+    >
+      <div className="flex max-w-[340px] flex-[1_1_280px] flex-col gap-3.5 text-rosa-ink">
+        <h2 id="pedido-t" className="landing-title text-[2.5rem]">
+          Arma tu pedido
+        </h2>
+        <p className="text-[17px] leading-relaxed">
+          Cuéntanos qué buscas. Te respondemos por WhatsApp con disponibilidad, precio y envío.
+        </p>
+      </div>
+      {pic && (
+        <Bottle
+          product={pic}
+          className="landing-bottle hidden h-[300px] shrink-0 drop-shadow-[0_24px_24px_rgba(74,22,48,.3)] md:block"
+        />
+      )}
+      <form ref={form} onSubmit={submit} className="flex max-w-[380px] flex-[1_1_300px] flex-col gap-3">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-rosa-ink">
+          Nombre
+          <input name="nombre" type="text" autoComplete="name" className={field} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-rosa-ink">
+          WhatsApp
+          <input name="celular" type="tel" autoComplete="tel" inputMode="tel" className={field} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-rosa-ink">
+          Qué necesitas
+          <textarea name="necesidad" rows={3} required className={cn(field, 'resize-y')} />
+        </label>
+        <button
+          type="submit"
+          className="h-14 self-start rounded-full bg-rosa-ink px-7 font-bold text-white hover:brightness-125"
+        >
+          Enviar por WhatsApp
+        </button>
+      </form>
+    </section>
+  )
+}
+
 function Reviews() {
   const reviews = useQuery({ queryKey: ['reviews', 'home'], queryFn: () => storeApi.reviews(undefined, 6) })
   if (!reviews.data?.length) return null
   return (
-    <Block title="Reseñas de pedidos entregados">
-      <ul className="grid gap-6 md:grid-cols-3">
+    <section aria-labelledby="resenas-t" className="landing-container mt-24">
+      <SectionHead id="resenas-t" title="Reseñas de pedidos entregados" />
+      <ul className="grid gap-5 md:grid-cols-3">
         {reviews.data.map((r) => (
-          <li key={r.id} className="rounded-tile bg-nube p-5">
+          <li key={r.id} className="rounded-3xl bg-lila p-6 text-tinta">
             <p className="flex gap-0.5" aria-label={`${r.rating} de 5 estrellas`}>
-              {[1, 2, 3, 4, 5].map((n) => (
+              {[1, 2, 3, 4, 5].map((k) => (
                 <Star
-                  key={n}
-                  className={n <= r.rating ? 'h-4 w-4 fill-capsula text-bosque' : 'h-4 w-4 text-bosque/30'}
+                  key={k}
+                  className={
+                    k <= r.rating ? 'h-4 w-4 fill-[#F2B705] text-[#F2B705]' : 'h-4 w-4 text-tinta/25'
+                  }
                   aria-hidden
                 />
               ))}
             </p>
-            <p className="mt-2">{r.text}</p>
-            <p className="mt-2 text-sm text-bosque/70">
+            <p className="mt-3 text-[17px] leading-relaxed">{r.text}</p>
+            <p className="mt-3 text-sm text-tinta-soft">
               {r.name}, {r.city} · compró {r.productName}
             </p>
           </li>
         ))}
       </ul>
-    </Block>
+    </section>
+  )
+}
+
+function Faqs() {
+  const content = useContent()
+  if (!content.data?.faqs.length) return null
+  return (
+    <section aria-labelledby="faq-t" className="landing-container mt-24">
+      <SectionHead id="faq-t" title="Preguntas frecuentes" />
+      <div className="landing-faq max-w-3xl">
+        <Accordion items={content.data.faqs.map((f) => ({ q: f.q, a: f.a }))} />
+      </div>
+    </section>
   )
 }
 
@@ -394,7 +832,7 @@ export default function HomePage() {
   const content = useContent()
   const sections = content.data?.sections
   return (
-    <>
+    <div className="landing text-tinta">
       <Seo
         description="Productos de bienestar con envío a todo Colombia. Arma tu pedido y envíalo por WhatsApp."
         path="/"
@@ -403,44 +841,12 @@ export default function HomePage() {
       <Promo />
       {sections?.goals !== false && <Goals />}
       <Categories />
-      {sections?.bestSellers !== false && (
-        <ProductRow title="Más vendidos" orden="mas-vendidos" href="/tienda?orden=mas-vendidos" />
-      )}
-      {sections?.newArrivals !== false && (
-        <ProductRow title="Novedades" orden="novedades" href="/tienda?orden=novedades" />
-      )}
-
-      <Block title="Cómo comprar">
-        <div className="grid items-start gap-10 lg:grid-cols-[1.4fr_1fr]">
-          <ol className="grid gap-8 sm:grid-cols-3 lg:grid-cols-1 lg:gap-6">
-            {steps.map((s, i) => (
-              <li key={s.title} className="flex gap-5">
-                <span
-                  className="num flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-cobalto text-2xl font-black text-white"
-                  aria-hidden
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="text-2xl">{s.title}</h3>
-                  <p className="mt-1 text-bosque/80">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <HowItWorks />
-        </div>
-      </Block>
-
+      {sections?.bestSellers !== false && <BestSellers />}
+      {sections?.newArrivals !== false && <NewArrivals />}
+      <HowToBuy />
+      <OrderRequest />
       {sections?.reviews !== false && <Reviews />}
-
-      {!!content.data?.faqs.length && (
-        <Block title="Preguntas frecuentes">
-          <div className="max-w-3xl">
-            <Accordion items={content.data.faqs.map((f) => ({ q: f.q, a: f.a }))} />
-          </div>
-        </Block>
-      )}
-    </>
+      <Faqs />
+    </div>
   )
 }

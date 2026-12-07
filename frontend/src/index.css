@@ -110,6 +110,40 @@
   .table-base tr:last-child td {
     @apply border-b-0;
   }
+  /* ---------- Landing del home (diseño Healthy Dose · Landing home) ---------- */
+  .landing-container {
+    @apply mx-auto w-full max-w-[1152px] px-4 md:px-6;
+  }
+  .landing-title {
+    @apply text-4xl font-extrabold leading-none md:text-[3rem];
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+  }
+  .landing-h1 {
+    @apply m-0 font-black;
+    line-height: 0.94;
+    font-stretch: 115%;
+    letter-spacing: -0.025em;
+  }
+  .landing-price {
+    @apply font-black;
+    font-stretch: 110%;
+    letter-spacing: -0.01em;
+  }
+  .landing-bottle {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .landing-bottle:hover {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+  .landing :focus-visible {
+    @apply ring-[#FFD84D] ring-offset-0;
+    outline: 3px solid #ffd84d;
+    outline-offset: 3px;
+  }
+  .landing-faq [data-radix-collection-item] {
+    color: #2a1f33;
+  }
   .skip-link {
     @apply fixed left-4 top-2 z-[200] -translate-y-20 rounded-full bg-bosque px-5 py-3 font-bold text-white transition-transform focus:translate-y-0;
   }
