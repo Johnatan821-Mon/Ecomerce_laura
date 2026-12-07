@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/feedback'
 import { Accordion } from '@/components/ui/overlay'
 import { useAddToCart } from '@/features/cart/useAddToCart'
 import { useCategories, useContent, useGoals, useSettings } from '@/hooks/queries'
+import { StoreHeader } from '@/layouts/StoreHeader'
 import { useWishlist } from '@/store/wishlist'
 import type { Product } from '@/types'
 import { inStock, variantLabel } from '@/utils/catalog'
@@ -149,9 +150,11 @@ function Showcase({ products, total, brands }: { products: Product[]; total?: nu
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative isolate overflow-hidden rounded-hero px-6 pt-6 text-white transition-colors duration-700 md:px-8"
+      className="relative isolate overflow-hidden rounded-hero px-5 pt-3 text-white transition-colors duration-700 md:px-8"
       style={{ backgroundColor: bg }}
     >
+      <StoreHeader variant="hero" />
+
       <div className="relative z-[2] flex flex-wrap items-center gap-6 pt-2 md:pt-6">
         <div className="flex max-w-[520px] flex-[1_1_380px] flex-col gap-6 pb-10 md:pb-[150px]">
           {banner ? (

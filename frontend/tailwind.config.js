@@ -42,6 +42,7 @@ export default {
       borderRadius: { hero: '36px', panel: '28px', tile: '20px', card: '12px', label: '2px' },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'drop-in': { from: { transform: 'translateY(-100%)' }, to: { transform: 'translateY(0)' } },
         'slide-in': { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
         'pop-in': { from: { transform: 'scale(.6)', opacity: '0' }, to: { transform: 'scale(1)', opacity: '1' } },
         // El envase del hero entra desde abajo al cargar y cada vez que la persona cambia de producto.
@@ -49,6 +50,7 @@ export default {
       },
       animation: {
         'fade-in': 'fade-in .2s ease-out',
+        'drop-in': 'drop-in .25s ease-out',
         'slide-in': 'slide-in .25s ease-out',
         'pop-in': 'pop-in .2s ease-out',
         'rise-in': 'rise-in .5s cubic-bezier(.2,.8,.2,1) both',
