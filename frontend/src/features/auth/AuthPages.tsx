@@ -37,6 +37,46 @@ function AuthShell({
   )
 }
 
+/**
+ * Cuenta de administrador de prueba (frontend/.env.development). Solo existe en `npm run dev`: en una
+ * compilación de producción import.meta.env.DEV es false y la tarjeta no se incluye.
+ */
+const DEMO_ADMIN =
+  import.meta.env.DEV && import.meta.env.VITE_DEMO_ADMIN_EMAIL && import.meta.env.VITE_DEMO_ADMIN_PASSWORD
+    ? {
+        email: import.meta.env.VITE_DEMO_ADMIN_EMAIL as string,
+        password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD as string,
+      }
+    : null
+
+function DemoAdminCard({ onUse }: { onUse: (email: string, password: string) => void }) {
+  if (!DEMO_ADMIN) return null
+  return (
+    <section
+      aria-label="Cuenta de administrador de prueba"
+      className="mb-6 rounded-card border border-dashed border-cobalto/40 bg-cobalto-soft p-4 text-sm"
+    >
+      <p className="font-bold text-cobalto-dark">Cuenta de administrador de prueba</p>
+      <p className="mt-0.5 text-xs text-bosque/70">Solo se ve en desarrollo.</p>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-bosque/70">Correo</dt>
+        <dd className="num break-all font-semibold">{DEMO_ADMIN.email}</dd>
+        <dt className="text-bosque/70">Contraseña</dt>
+        <dd className="num font-semibold">{DEMO_ADMIN.password}</dd>
+      </dl>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="mt-3 w-full"
+        onClick={() => onUse(DEMO_ADMIN.email, DEMO_ADMIN.password)}
+      >
+        Usar estos datos
+      </Button>
+    </section>
+  )
+}
+
 const useFrom = () => (useLocation().state as { from?: string } | null)?.from
 
 export function LoginPage() {
@@ -69,6 +109,12 @@ export function LoginPage() {
         </p>
       }
     >
+      <DemoAdminCard
+        onUse={(email, password) => {
+          f.setValue('email', email, { shouldValidate: true })
+          f.setValue('password', password, { shouldValidate: true })
+        }}
+      />
       <form onSubmit={submit} noValidate className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
         <Field label="Correo" error={f.formState.errors.email?.message}>
